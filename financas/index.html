@@ -167,7 +167,8 @@ td.a button{border:0;background:none;min-height:40px;padding:0 8px;color:var(--s
 {
 const CATS=[
  {id:'transporte',nome:'Uber e transporte',cor:'#1f7a94',lim:0,kw:['uber','99','taxi','táxi','gasolina','combustivel','combustível','onibus','ônibus','metro','metrô','estacionamento','pedagio','pedágio','cabify','bilhete','passagem']},
- {id:'essenciais',nome:'Essenciais',cor:'#13242e',lim:0,kw:['aluguel','condominio','condomínio','luz','energia','agua','água','internet','mercado','supermercado','feira','gas','gás','celular','conta','acougue','açougue','padaria','faculdade','escola']},
+ {id:'essenciais',nome:'Essenciais',cor:'#13242e',lim:0,kw:['aluguel','condominio','condomínio','luz','energia','agua','água','internet','gas','gás','celular','conta','faculdade','escola']},
+ {id:'mercado',nome:'Mercado',cor:'#2f9e8f',lim:0,kw:['mercado','supermercado','feira','acougue','açougue','padaria','hortifruti','sacolao','sacolão','atacadao','atacadão','assai','assaí','carrefour','pao de acucar','pão de açúcar','compras do mes','compras do mês']},
  {id:'alimentacao',nome:'Alimentação fora',cor:'#a8551b',lim:0,kw:['ifood','restaurante','lanche','almoco','almoço','jantar','pizza','cafe','café','hamburguer','sushi','delivery','rappi']},
  {id:'lazer',nome:'Lazer',cor:'#d6127e',lim:0,kw:['cinema','bar','show','festa','balada','netflix','spotify','viagem','jogo','ingresso','streaming','cerveja','role','rolê']},
  {id:'saude',nome:'Saúde',cor:'#6aa84f',lim:0,kw:['farmacia','farmácia','remedio','remédio','medico','médico','consulta','academia','dentista','exame','plano de saude','plano de saúde']},
@@ -302,7 +303,8 @@ function parseValor(s){
  else if(/^\d{1,3}(\.\d{3})+$/.test(s))s=s.replace(/\./g,'');
  return parseFloat(s);
 }
-function guessCat(t){const n=norm(t);for(const c of CATS)if(c.kw.some(k=>new RegExp('(^|[^a-z0-9])'+norm(k)+'([^a-z0-9]|$)').test(n)))return c.id;return null}
+const KW=CATS.flatMap(c=>c.kw.map(k=>[norm(k),c.id])).sort((a,b)=>b[0].length-a[0].length);
+function guessCat(t){const n=norm(t);for(const [k,id] of KW)if(new RegExp('(^|[^a-z0-9])'+k+'([^a-z0-9]|$)').test(n))return id;return null}
 $('f-desc').addEventListener('input',()=>{if(editing)return;const c=guessCat($('f-desc').value);if(c)$('f-cat').value=c});
 function resetForm(keep){const c=$('f-cat').value,d=$('f-data').value;editing=null;$('gform').reset();$('f-data').value=keep?d:iso(new Date());if(keep)$('f-cat').value=c;$('ftitle').textContent='Lançar gasto';$('f-ok').textContent='Adicionar gasto';$('f-cancel').hidden=true}
 $('gform').addEventListener('submit',e=>{
@@ -345,7 +347,7 @@ function aviso(cat,fromForm){
 function catFromText(t){
  const n=norm(t);const g=guessCat(t);if(g)return g;
  for(const c of CATS){const nm=norm(c.nome);if(n.includes(nm)||n.includes(c.id)||nm.split(' ').some(w=>w.length>4&&n.includes(w)))return c.id}
- if(/transporte/.test(n))return 'transporte';if(/essencia/.test(n))return 'essenciais';if(/comida|alimenta/.test(n))return 'alimentacao';if(/saude/.test(n))return 'saude';
+ if(/transporte/.test(n))return 'transporte';if(/mercado/.test(n))return 'mercado';if(/essencia/.test(n))return 'essenciais';if(/comida|alimenta/.test(n))return 'alimentacao';if(/saude/.test(n))return 'saude';
  return null;
 }
 const numRe=/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?:\s*(?:reais|real|conto|pila))?/i;
@@ -386,7 +388,7 @@ function responder1(txt){
  if(/dica|economiz|poupar|cortar/.test(n)){
   const ord=CATS.slice().sort((a,b)=>(pcAgora[b.id]/(limOf(b.id)||1e9))-(pcAgora[a.id]/(limOf(a.id)||1e9))||pcAgora[b.id]-pcAgora[a.id]);const c=ord[0];
   if(!pcAgora[c.id])return say('Lance alguns gastos e eu digo onde dá para economizar.');
-  const dicas={transporte:'Junte trajetos, compare Uber com 99 e transporte público, e evite corridas curtas em horário de pico, quando a tarifa sobe.',alimentacao:'Defina dois dias fixos para delivery e leve marmita nos outros.',lazer:'Escolha um rolê grande no mês e troque os outros por programas gratuitos.',essenciais:'Revise planos de celular e internet e faça lista antes do mercado.',compras:'Espere 48 horas antes de comprar algo que não estava na lista.',saude:'Pergunte por genéricos na farmácia, que costumam custar bem menos.',outros:'Veja se esses gastos cabem numa categoria e defina um limite.'};
+  const dicas={mercado:'Faça lista antes de ir, compare marcas próprias e evite ir com fome.',transporte:'Junte trajetos, compare Uber com 99 e transporte público, e evite corridas curtas em horário de pico, quando a tarifa sobe.',alimentacao:'Defina dois dias fixos para delivery e leve marmita nos outros.',lazer:'Escolha um rolê grande no mês e troque os outros por programas gratuitos.',essenciais:'Revise planos de celular e internet.',compras:'Espere 48 horas antes de comprar algo que não estava na lista.',saude:'Pergunte por genéricos na farmácia, que costumam custar bem menos.',outros:'Veja se esses gastos cabem numa categoria e defina um limite.'};
   return say(`Onde você mais gasta é ${c.nome}: ${R(pcAgora[c.id])} (limite: ${limTxt(c.id)}). ${dicas[c.id]}`);
  }
  if(/quanto|total|gastei com|gasto com|gastos com/.test(n)&&!(/gastei\s+(r\$\s*)?\d/.test(n))){
