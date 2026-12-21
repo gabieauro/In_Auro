@@ -111,7 +111,7 @@ td.a button{border:0;background:none;min-height:40px;padding:0 8px;color:var(--s
     <div class="chips" id="chips"></div>
    </div>
    <div class="kpis">
-    <div class="kpi"><b id="k-rest">R$ 0,00</b><span>ainda livre no mês</span></div>
+    <div class="kpi"><b id="k-rest">R$ 0,00</b><span>livre nos limites</span></div>
     <div class="kpi"><b id="k-dia">R$ 0,00</b><span>por dia até o fim do mês</span></div>
     <div class="kpi"><b id="k-uber">R$ 0,00</b><span>em Uber e transporte</span></div>
     <div class="kpi"><b id="k-n">0</b><span>gastos lançados</span></div>
@@ -136,14 +136,14 @@ td.a button{border:0;background:none;min-height:40px;padding:0 8px;color:var(--s
    </div>
    <h2 style="margin-top:28px">Orçamento por categoria</h2>
    <div class="cats" id="cats"></div>
-   <p class="note">Toque no limite para mudar. O alerta aparece em 80% e quando passa de 100%.</p>
+   <p class="note">Não há valor máximo para um gasto. Toque no limite para definir um (deixe vazio para sem limite); o alerta aparece em 80% e quando passa de 100%.</p>
   </section>
 
   <section class="card chat" aria-label="Assistente">
-   <header><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#bfe3ee"/><circle cx="17" cy="17" r="5" fill="#d6127e"/></svg><div><b>Assistente Lume</b><p>Escreva como falaria: “gastei 32 no uber”, “como estou?”</p></div></header>
+   <header><svg width="30" height="30" viewBox="0 0 34 34" aria-hidden="true"><circle cx="17" cy="17" r="16" fill="#bfe3ee"/><circle cx="17" cy="17" r="5" fill="#d6127e"/></svg><div><b>Assistente Lume</b><p>Escreva como falaria, um ou vários: “30 no uber, 250 no mercado”</p></div></header>
    <div id="msgs" aria-live="polite"></div>
    <div class="sugs" id="sugs"></div>
-   <form id="chatf"><input id="chat-in" placeholder="Escreva aqui…" autocomplete="off" aria-label="Mensagem para o assistente"><button class="pri" type="submit">Enviar</button></form>
+   <form id="chatf"><input id="chat-in" placeholder="Ex.: 30 no uber, 250 no mercado" autocomplete="off" aria-label="Mensagem para o assistente"><button class="pri" type="submit">Enviar</button></form>
   </section>
  </div>
 </main>
@@ -156,6 +156,7 @@ td.a button{border:0;background:none;min-height:40px;padding:0 8px;color:var(--s
    <select id="filtro" aria-label="Filtrar categoria"></select>
   </div>
   <div id="lista"></div>
+  <div class="alert" id="savewarn" hidden>Este navegador não está deixando o app guardar os gastos. Abra o Lume pelo link no claude.ai para não perder nada.</div>
   <p class="note" id="savenote">Seus dados ficam guardados só para você.</p>
  </div>
 </section>
@@ -165,13 +166,13 @@ td.a button{border:0;background:none;min-height:40px;padding:0 8px;color:var(--s
 <script>
 {
 const CATS=[
- {id:'transporte',nome:'Uber e transporte',cor:'#1f7a94',lim:400,kw:['uber','99','taxi','táxi','gasolina','combustivel','combustível','onibus','ônibus','metro','metrô','estacionamento','pedagio','pedágio','cabify','bilhete','passagem']},
- {id:'essenciais',nome:'Essenciais',cor:'#13242e',lim:1500,kw:['aluguel','condominio','condomínio','luz','energia','agua','água','internet','mercado','supermercado','feira','gas','gás','celular','conta','acougue','açougue','padaria','faculdade','escola']},
- {id:'alimentacao',nome:'Alimentação fora',cor:'#a8551b',lim:500,kw:['ifood','restaurante','lanche','almoco','almoço','jantar','pizza','cafe','café','hamburguer','sushi','delivery','rappi']},
- {id:'lazer',nome:'Lazer',cor:'#d6127e',lim:300,kw:['cinema','bar','show','festa','balada','netflix','spotify','viagem','jogo','ingresso','streaming','cerveja','role','rolê']},
- {id:'saude',nome:'Saúde',cor:'#6aa84f',lim:250,kw:['farmacia','farmácia','remedio','remédio','medico','médico','consulta','academia','dentista','exame','plano de saude','plano de saúde']},
- {id:'compras',nome:'Compras',cor:'#8a6fb0',lim:300,kw:['roupa','sapato','shopee','amazon','shein','mercado livre','presente','loja','maquiagem','perfume']},
- {id:'outros',nome:'Outros',cor:'#8fa3ab',lim:200,kw:[]}
+ {id:'transporte',nome:'Uber e transporte',cor:'#1f7a94',lim:0,kw:['uber','99','taxi','táxi','gasolina','combustivel','combustível','onibus','ônibus','metro','metrô','estacionamento','pedagio','pedágio','cabify','bilhete','passagem']},
+ {id:'essenciais',nome:'Essenciais',cor:'#13242e',lim:0,kw:['aluguel','condominio','condomínio','luz','energia','agua','água','internet','mercado','supermercado','feira','gas','gás','celular','conta','acougue','açougue','padaria','faculdade','escola']},
+ {id:'alimentacao',nome:'Alimentação fora',cor:'#a8551b',lim:0,kw:['ifood','restaurante','lanche','almoco','almoço','jantar','pizza','cafe','café','hamburguer','sushi','delivery','rappi']},
+ {id:'lazer',nome:'Lazer',cor:'#d6127e',lim:0,kw:['cinema','bar','show','festa','balada','netflix','spotify','viagem','jogo','ingresso','streaming','cerveja','role','rolê']},
+ {id:'saude',nome:'Saúde',cor:'#6aa84f',lim:0,kw:['farmacia','farmácia','remedio','remédio','medico','médico','consulta','academia','dentista','exame','plano de saude','plano de saúde']},
+ {id:'compras',nome:'Compras',cor:'#8a6fb0',lim:0,kw:['roupa','sapato','shopee','amazon','shein','mercado livre','presente','loja','maquiagem','perfume']},
+ {id:'outros',nome:'Outros',cor:'#8fa3ab',lim:0,kw:[]}
 ];
 const catById=id=>CATS.find(c=>c.id===id)||CATS[CATS.length-1];
 const $=id=>document.getElementById(id);
@@ -188,41 +189,48 @@ const norm=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/
 const S={gastos:{},lims:{},chat:[]};
 let view=(()=>{const d=new Date();return {y:d.getFullYear(),m:d.getMonth()}})();
 let editing=null,lastUndo=null;
-const limOf=id=>S.lims[id]??catById(id).lim;
+const limOf=id=>+(S.lims[id]??catById(id).lim)||0;
+const limTxt=id=>limOf(id)?R(limOf(id)):'sem limite';
 
 /* ---------- armazenamento: banco privado do Claude, com cópia local ---------- */
 const LS='lume.financas.v1';
 const local={
  load(){try{return JSON.parse(localStorage.getItem(LS)||'null')}catch{return null}},
- save(){try{localStorage.setItem(LS,JSON.stringify({gastos:S.gastos,lims:S.lims}))}catch{}}
+ save(){try{localStorage.setItem(LS,JSON.stringify({gastos:S.gastos,lims:S.lims}));return true}catch{return false}}
 };
-let remote=null,pending=[];
+let remote=null,lsOk=true;
+const unsynced=new Map();
+function applyDocs(docs){
+ const g={};let l=null;
+ docs.forEach(d=>{const o=d.data()||{},id=d.id??o.id;if(id==='orcamentos')l=o.lims||{};else if(o.valor!=null)g[id]={...o,id}});
+ for(const [id,w] of unsynced){if(id==='orcamentos')continue;if(w.op==='del')delete g[id];else g[id]=w.obj}
+ S.gastos=g;if(!unsynced.has('orcamentos')&&l)S.lims={...l};
+ local.save();render();
+}
 async function connectDb(){
- const c=window.claude;if(!c?.use)return;
+ const c=window.claude;
  const t=new Promise(r=>setTimeout(()=>r(null),15000));
  try{
-  const db=await Promise.race([c.use('db'),t]);if(!db)return;
-  const u=await c.use('user');const uid=u&&await u.id();if(!uid)return;
+  const db=c?.use?await Promise.race([c.use('db'),t]):null;
+  const u=db&&await c.use('user');const uid=u&&await u.id();
+  if(!db||!uid){if(!lsOk)$('savewarn').hidden=false;return}
   const base='data/users/'+uid;
-  const snap=await db.collection(base).get();
-  const g={};let l=null;
-  snap.docs.forEach(d=>{const o=d.data(),id=d.id??o.id;if(id==='orcamentos')l=o.lims||{};else if(o&&o.valor!=null)g[id]={...o,id}});
   remote={put:(id,o)=>db.doc(base+'/'+id).set(o),del:id=>db.doc(base+'/'+id).delete()};
-  const p=pending;pending=[];
-  const localLims=S.lims,limsTouched=p.some(x=>x[1]==='orcamentos');
-  S.gastos=g;S.lims=limsTouched?{...(l||{}),...localLims}:(l?{...l}:{});
-  for(const [op,id,o] of p){if(op==='put'&&id!=='orcamentos')S.gastos[id]=o;if(op==='del')delete S.gastos[id];}
-  for(const [op,id] of p)await persist(op,id,true);
-  local.save();render();
+  db.collection(base).onSnapshot(snap=>applyDocs(snap.docs),e=>{console.warn('db',e);if(!lsOk)$('savewarn').hidden=false});
+  for(const id of [...unsynced.keys()])write(id);
   $('savenote').textContent='Seus dados ficam guardados na sua conta, só para você, e aparecem em qualquer aparelho.';
- }catch(e){console.warn('db indisponível',e)}
+ }catch(e){console.warn('db indisponível',e);if(!lsOk)$('savewarn').hidden=false}
 }
 let chain=Promise.resolve();
-function persist(op,id,quiet){
- local.save();
- if(!remote){if(!quiet)pending.push([op,id,S.gastos[id]]);return Promise.resolve();}
- chain=chain.then(()=>op==='del'?remote.del(id):remote.put(id,id==='orcamentos'?{lims:S.lims}:S.gastos[id])).catch(e=>{console.warn(e);toast('Não consegui salvar agora. Tente de novo.')});
- return chain;
+function write(id){
+ const w=unsynced.get(id);if(!w||!remote)return;
+ const body=id==='orcamentos'?{lims:S.lims}:w.obj;
+ chain=chain.then(()=>w.op==='del'?remote.del(id):remote.put(id,body)).then(()=>{if(unsynced.get(id)===w)unsynced.delete(id)}).catch(e=>{console.warn(e);toast('Não consegui salvar agora. Tente de novo.')});
+}
+function persist(op,id){
+ lsOk=local.save();
+ unsynced.set(id,{op,obj:id==='orcamentos'?null:S.gastos[id]});
+ write(id);
 }
 const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
@@ -230,7 +238,7 @@ const newId=()=>'g'+Date.now().toString(36)+Math.random().toString(36).slice(2,6
 function addGasto(o){const id=newId();S.gastos[id]={id,valor:+o.valor.toFixed(2),desc:o.desc||'',cat:o.cat,data:o.data,criado:Date.now()};persist('put',id);render();return S.gastos[id]}
 function updGasto(id,o){S.gastos[id]={...S.gastos[id],...o};persist('put',id);render()}
 function delGasto(id){const g=S.gastos[id];if(!g)return;delete S.gastos[id];persist('del',id);render();lastUndo=g;toast(`Gasto de ${R(g.valor)} apagado.`,true)}
-function setLim(id,v){S.lims={...S.lims,[id]:v};persist('put','orcamentos');render()}
+function setLim(id,v){S.lims={...S.lims,[id]:+v||0};persist('put','orcamentos');render()}
 
 /* ---------- cálculos ---------- */
 const mk=(y,m)=>`${y}-${pad(m+1)}`;
@@ -238,8 +246,8 @@ const doMes=(y,m)=>Object.values(S.gastos).filter(g=>g.data&&g.data.startsWith(m
 function porCat(list){const o={};CATS.forEach(c=>o[c.id]=0);list.forEach(g=>o[g.cat]=(o[g.cat]||0)+g.valor);return o}
 function status(){
  const list=doMes(view.y,view.m),pc=porCat(list);
- const total=list.reduce((a,g)=>a+g.valor,0),lim=CATS.reduce((a,c)=>a+limOf(c.id),0);
- return {list,pc,total,lim};
+ const total=list.reduce((a,g)=>a+g.valor,0),lim=CATS.reduce((a,c)=>a+limOf(c.id),0),usado=CATS.reduce((a,c)=>a+(limOf(c.id)?pc[c.id]:0),0);
+ return {list,pc,total,lim,usado};
 }
 function diasRestantes(){
  const now=new Date();const last=new Date(view.y,view.m+1,0).getDate();
@@ -255,23 +263,24 @@ function alertas(pc){
 
 /* ---------- render ---------- */
 function render(){
- const {list,pc,total,lim}=status();
+ const {list,pc,total,lim,usado}=status();
  $('mes').textContent=`${MESES[view.m]} de ${view.y}`;
  $('total').textContent=R(total);
- $('ofbudget').textContent=`de ${R(lim)} planejados`;
- const pct=lim?Math.round(total/lim*100):0;
+ $('ofbudget').textContent='gastos no mês';
+ const pct=lim?Math.round(usado/lim*100):0;
  const al=alertas(pc),over=al.filter(a=>a.tipo==='over');
- $('headline').textContent=!list.length?`Nenhum gasto em ${MESES[view.m]} ainda`:over.length?`${over.length===1?'Uma categoria passou':over.length+' categorias passaram'} do limite`:`Você usou ${pct}% do orçamento de ${MESES[view.m]}`;
+ $('headline').textContent=!list.length?`Nenhum gasto em ${MESES[view.m]} ainda`:over.length?`${over.length===1?'Uma categoria passou':over.length+' categorias passaram'} do limite`:lim?`Você usou ${pct}% dos limites de ${MESES[view.m]}`:`Seus gastos de ${MESES[view.m]}`;
  $('sbar').innerHTML=CATS.filter(c=>pc[c.id]>0).map(c=>`<i style="width:${Math.min(100,pc[c.id]/Math.max(total,lim)*100)}%;background:${c.cor}"></i>`).join('');
  $('chips').innerHTML=CATS.filter(c=>pc[c.id]>0).map(c=>`<span style="--c:${c.cor}">${esc(c.nome)} ${R(pc[c.id])}</span>`).join('');
- const rest=lim-total,dias=diasRestantes();
- $('k-rest').textContent=R(Math.max(0,rest));
- $('k-dia').textContent=dias?R(Math.max(0,rest)/dias):'—';
+ const rest=lim-usado,dias=diasRestantes();
+ $('k-rest').textContent=lim?R(Math.max(0,rest)):'Sem limite';
+ $('k-dia').textContent=lim&&dias?R(Math.max(0,rest)/dias):'—';
  $('k-uber').textContent=R(pc.transporte);
  $('k-n').textContent=list.length;
  $('alerts').innerHTML=al.map(a=>`<div class="alert ${a.tipo==='warn'?'warn':''}">${a.tipo==='over'?'Passou do limite':'Atenção'} · ${esc(a.txt)}</div>`).join('');
- $('cats').innerHTML=CATS.map(c=>{const l=limOf(c.id),v=pc[c.id]||0,p=l?v/l:0,cls=p>1?'over':p>=.8?'warn':'';
-  return `<div class="cat ${cls}"><div class="row"><b>${esc(c.nome)}</b><span>${R(v)} de <button class="lim" data-lim="${c.id}" aria-label="Mudar limite de ${esc(c.nome)}">${R(l)}</button>${p>1?' · passou '+R(v-l):''}</span></div><div class="bar"><i style="width:${Math.min(100,p*100)}%"></i></div></div>`}).join('');
+ const maxV=Math.max(1,...CATS.map(c=>pc[c.id]||0));
+ if(!String(document.activeElement?.id||'').startsWith('lim-'))$('cats').innerHTML=CATS.map(c=>{const l=limOf(c.id),v=pc[c.id]||0,p=l?v/l:0,w=l?p:v/maxV,cls=p>1?'over':p>=.8?'warn':'';
+  return `<div class="cat ${cls}"><div class="row"><b>${esc(c.nome)}</b><span>${R(v)} · <button class="lim" data-lim="${c.id}" aria-label="Mudar limite de ${esc(c.nome)}">${limOf(c.id)?'limite '+R(limOf(c.id)):'sem limite'}</button>${p>1?' · passou '+R(v-l):''}</span></div><div class="bar"><i style="width:${Math.min(100,w*100)}%"></i></div></div>`}).join('');
  $('ltitle').textContent=`Gastos de ${MESES[view.m]}`;
  renderLista(list);
 }
@@ -295,27 +304,27 @@ function parseValor(s){
 }
 function guessCat(t){const n=norm(t);for(const c of CATS)if(c.kw.some(k=>new RegExp('(^|[^a-z0-9])'+norm(k)+'([^a-z0-9]|$)').test(n)))return c.id;return null}
 $('f-desc').addEventListener('input',()=>{if(editing)return;const c=guessCat($('f-desc').value);if(c)$('f-cat').value=c});
-function resetForm(){editing=null;$('gform').reset();$('f-data').value=iso(new Date());$('ftitle').textContent='Lançar gasto';$('f-ok').textContent='Adicionar gasto';$('f-cancel').hidden=true}
+function resetForm(keep){const c=$('f-cat').value,d=$('f-data').value;editing=null;$('gform').reset();$('f-data').value=keep?d:iso(new Date());if(keep)$('f-cat').value=c;$('ftitle').textContent='Lançar gasto';$('f-ok').textContent='Adicionar gasto';$('f-cancel').hidden=true}
 $('gform').addEventListener('submit',e=>{
  e.preventDefault();
  const v=parseValor($('f-valor').value);
  if(!(v>0)){$('f-valor').setCustomValidity('Digite um valor maior que zero');$('f-valor').reportValidity();return}
  const o={valor:v,desc:$('f-desc').value.trim(),cat:$('f-cat').value,data:$('f-data').value||iso(new Date())};
  if(editing){updGasto(editing,{...o,valor:+v.toFixed(2)});toast('Gasto atualizado.')}
- else{addGasto(o);const [y,m]=o.data.split('-');if(+y!==view.y||+m-1!==view.m){view={y:+y,m:+m-1};render()}aviso(o.cat,true)}
- resetForm();
+ else{addGasto(o);const [y,m]=o.data.split('-');if(+y!==view.y||+m-1!==view.m){view={y:+y,m:+m-1};render()}toast(`Adicionado: ${R(v)}. Pode lançar o próximo.`);aviso(o.cat,true)}
+ const wasEdit=!!editing;resetForm(!wasEdit);$('f-valor').focus();
 });
 $('f-valor').addEventListener('input',()=>$('f-valor').setCustomValidity(''));
-$('f-cancel').addEventListener('click',resetForm);
+$('f-cancel').addEventListener('click',()=>resetForm());
 
 document.addEventListener('click',e=>{
  const t=e.target.closest('button');if(!t)return;
  if(t.dataset.del)delGasto(t.dataset.del);
  if(t.dataset.ed){const g=S.gastos[t.dataset.ed];if(!g)return;editing=g.id;$('f-valor').value=String(g.valor).replace('.',',');$('f-desc').value=g.desc;$('f-cat').value=g.cat;$('f-data').value=g.data;$('ftitle').textContent='Editar gasto';$('f-ok').textContent='Salvar alteração';$('f-cancel').hidden=false;$('f-valor').focus()}
- if(t.dataset.lim){const id=t.dataset.lim,span=t.parentElement;span.innerHTML=`<span class="lim-edit"><input id="lim-${id}" inputmode="decimal" value="${String(limOf(id)).replace('.',',')}" aria-label="Novo limite"><button class="ghost" data-limok="${id}">OK</button></span>`;const i=$('lim-'+id);i.focus();i.select();i.addEventListener('keydown',k=>{if(k.key==='Enter')okLim(id);if(k.key==='Escape')render()})}
+ if(t.dataset.lim){const id=t.dataset.lim,span=t.parentElement;span.innerHTML=`<span class="lim-edit"><input id="lim-${id}" inputmode="decimal" value="${limOf(id)?String(limOf(id)).replace('.',','):''}" placeholder="sem limite" aria-label="Novo limite (vazio = sem limite)"><button class="ghost" data-limok="${id}">OK</button></span>`;const i=$('lim-'+id);i.focus();i.select();i.addEventListener('keydown',k=>{if(k.key==='Enter')okLim(id);if(k.key==='Escape')render()})}
  if(t.dataset.limok)okLim(t.dataset.limok);
 });
-function okLim(id){const v=parseValor($('lim-'+id).value);if(v>=0){setLim(id,v);toast(`Limite de ${catById(id).nome}: ${R(v)}.`)}else render()}
+function okLim(id){const raw=$('lim-'+id).value.trim(),v=raw?parseValor(raw):0;$('lim-'+id).blur();if(v>=0){setLim(id,v);toast(`Limite de ${catById(id).nome}: ${limTxt(id)}.`)}else render()}
 $('busca').addEventListener('input',()=>renderLista(status().list));
 $('filtro').addEventListener('change',()=>renderLista(status().list));
 $('prev').addEventListener('click',()=>{view.m--;if(view.m<0){view.m=11;view.y--}render()});
@@ -341,6 +350,11 @@ function catFromText(t){
 }
 const numRe=/(?:r\$\s*)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?:\s*(?:reais|real|conto|pila))?/i;
 function responder(txt){
+ const parts=txt.split(/\n|;|,\s+|\s+e\s+/).map(x=>x.trim()).filter(Boolean);
+ if(parts.length>1&&parts.every(x=>numRe.test(x))&&!/limite|quanto|orcamento|meta/.test(norm(txt))){parts.forEach(x=>responder1(x));return}
+ responder1(txt);
+}
+function responder1(txt){
  const n=norm(txt);const now=new Date();const pcAgora=porCat(doMes(now.getFullYear(),now.getMonth()));
  const m=txt.match(numRe);const valor=m?parseValor(m[1]):NaN;const cat=catFromText(txt);
  if(/^(oi|ola|bom dia|boa tarde|boa noite|e ai)\b/.test(n)&&!m)return say('Oi! Me conte um gasto, como “paguei 120 de luz”, ou pergunte “como estou?”.');
@@ -349,28 +363,34 @@ function responder(txt){
   const g=Object.values(S.gastos).sort((a,b)=>b.criado-a.criado)[0];if(!g)return say('Não há gastos para apagar.');
   delGasto(g.id);return say(`Apaguei: ${g.desc||catById(g.cat).nome}, ${R(g.valor)} em ${br(g.data)}.`);
  }
+ if(/sem limite|tira o limite|tirar o limite|remove o limite/.test(n)){
+  if(!cat)return say('De qual categoria? Por exemplo: “sem limite em lazer”.');
+  setLim(cat,0);return say(`Pronto, ${catById(cat).nome} agora está sem limite.`);
+ }
  if(/limite|orcamento|meta|teto/.test(n)&&valor>=0&&m){
   if(!cat)return say('De qual categoria? Por exemplo: “limite de transporte 400”.');
   setLim(cat,valor);return say(`Pronto. O limite de ${catById(cat).nome} agora é ${R(valor)} por mês. Você já gastou ${R(pcAgora[cat])} neste mês.`);
  }
  if(/como (estou|to|tô|ta|esta)|resumo|status|balanco|situacao/.test(n)){
-  const list=doMes(now.getFullYear(),now.getMonth()),tot=list.reduce((a,g)=>a+g.valor,0),lim=CATS.reduce((a,c)=>a+limOf(c.id),0);
+  const list=doMes(now.getFullYear(),now.getMonth()),tot=list.reduce((a,g)=>a+g.valor,0),lim=CATS.reduce((a,c)=>a+limOf(c.id),0),usado=CATS.reduce((a,c)=>a+(limOf(c.id)?pcAgora[c.id]:0),0);
   if(!list.length)return say('Você ainda não lançou gastos neste mês. Quando lançar, eu acompanho os limites para você.');
   const al=alertas(pcAgora);const top=CATS.slice().sort((a,b)=>pcAgora[b.id]-pcAgora[a.id])[0];
   const dias=new Date(now.getFullYear(),now.getMonth()+1,0).getDate()-now.getDate()+1;
-  let r=`Neste mês: ${R(tot)} de ${R(lim)} (${Math.round(tot/lim*100)}%).\nMaior gasto: ${top.nome}, ${R(pcAgora[top.id])}.`;
-  r+=lim>tot?`\nSobram ${R(lim-tot)}, cerca de ${R((lim-tot)/dias)} por dia nos próximos ${dias} dias.`:`\nVocê passou ${R(tot-lim)} do total planejado.`;
+  let r=`Neste mês você gastou ${R(tot)}.`;
+  r+=`\nMaior gasto: ${top.nome}, ${R(pcAgora[top.id])}.`;
+  if(!lim)r+='\nVocê ainda não definiu limites. Diga, por exemplo, “limite de uber 400”.';
+  else r+=lim>usado?`\nNas categorias com limite sobram ${R(lim-usado)}, cerca de ${R((lim-usado)/dias)} por dia nos próximos ${dias} dias.`:`\nNas categorias com limite você passou ${R(usado-lim)}.`;
   if(al.length)r+='\n\n'+al.map(a=>(a.tipo==='over'?'Passou: ':'Atenção: ')+a.txt).join('\n');else r+='\nTodas as categorias estão dentro do limite.';
   return say(r,'bot',al.some(a=>a.tipo==='over')?'alerta':'');
  }
  if(/dica|economiz|poupar|cortar/.test(n)){
-  const ord=CATS.slice().sort((a,b)=>(pcAgora[b.id]/(limOf(b.id)||1))-(pcAgora[a.id]/(limOf(a.id)||1)));const c=ord[0];
+  const ord=CATS.slice().sort((a,b)=>(pcAgora[b.id]/(limOf(b.id)||1e9))-(pcAgora[a.id]/(limOf(a.id)||1e9))||pcAgora[b.id]-pcAgora[a.id]);const c=ord[0];
   if(!pcAgora[c.id])return say('Lance alguns gastos e eu digo onde dá para economizar.');
   const dicas={transporte:'Junte trajetos, compare Uber com 99 e transporte público, e evite corridas curtas em horário de pico, quando a tarifa sobe.',alimentacao:'Defina dois dias fixos para delivery e leve marmita nos outros.',lazer:'Escolha um rolê grande no mês e troque os outros por programas gratuitos.',essenciais:'Revise planos de celular e internet e faça lista antes do mercado.',compras:'Espere 48 horas antes de comprar algo que não estava na lista.',saude:'Pergunte por genéricos na farmácia, que costumam custar bem menos.',outros:'Veja se esses gastos cabem numa categoria e defina um limite.'};
-  return say(`Onde você está mais apertada é ${c.nome}: ${R(pcAgora[c.id])} de ${R(limOf(c.id))}. ${dicas[c.id]}`);
+  return say(`Onde você mais gasta é ${c.nome}: ${R(pcAgora[c.id])} (limite: ${limTxt(c.id)}). ${dicas[c.id]}`);
  }
  if(/quanto|total|gastei com|gasto com|gastos com/.test(n)&&!(/gastei\s+(r\$\s*)?\d/.test(n))){
-  if(cat){const ls=doMes(now.getFullYear(),now.getMonth()).filter(g=>g.cat===cat);return say(`Em ${catById(cat).nome} você gastou ${R(pcAgora[cat])} neste mês, em ${ls.length} ${ls.length===1?'lançamento':'lançamentos'}. O limite é ${R(limOf(cat))}.`)}
+  if(cat){const ls=doMes(now.getFullYear(),now.getMonth()).filter(g=>g.cat===cat);return say(`Em ${catById(cat).nome} você gastou ${R(pcAgora[cat])} neste mês, em ${ls.length} ${ls.length===1?'lançamento':'lançamentos'}. Limite: ${limTxt(cat)}.`)}
   const tot=Object.values(pcAgora).reduce((a,b)=>a+b,0);return say(`Neste mês você gastou ${R(tot)} no total.`);
  }
  if(m&&valor>0){
@@ -384,7 +404,7 @@ function responder(txt){
   const c=cat||'outros';
   const g=addGasto({valor,desc,cat:c,data});
   const pc=porCat(doMes(+data.slice(0,4),+data.slice(5,7)-1));
-  say(`Anotei ${R(g.valor)}${desc?` (${desc})`:''} em ${catById(c).nome}, ${br(data)}.${cat?'':' Não reconheci a categoria, então coloquei em Outros; dá para trocar em Editar.'}\nTotal da categoria no mês: ${R(pc[c])} de ${R(limOf(c))}.`);
+  say(`Anotei ${R(g.valor)}${desc?` (${desc})`:''} em ${catById(c).nome}, ${br(data)}.${cat?'':' Não reconheci a categoria, então coloquei em Outros; dá para trocar em Editar.'}\nTotal da categoria no mês: ${R(pc[c])}${limOf(c)?' de '+R(limOf(c)):''}.`);
   aviso(c);return;
  }
  say('Não entendi muito bem. Tente “gastei 30 no uber”, “como estou?” ou “ajuda”.');
