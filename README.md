@@ -74,3 +74,7 @@ src/
   site.config.js       textos, preços e contato
 supabase/schema.sql    tabelas, segurança e função do link público
 ```
+
+## Time de agentes
+
+O projeto tem 18 agentes do Claude Code em `.claude/agents/` (pesquisadores, juiz, seniores de backend, frontend e banco, RH e a diretoria: CEO, COO, CFO, CMO, CTO, CIO, CCO, CHRO, CSO e Compliance). Veja quem faz o quê em [`docs/agentes.md`](docs/agentes.md).
