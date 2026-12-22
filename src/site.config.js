@@ -21,7 +21,7 @@ export const site = {
     {
       key: 'solo',
       name: 'Solo',
-      price: 'R$ 49',
+      price: 'R$ 60',
       period: '/mês',
       description: 'Para quem está começando a carteira.',
       features: ['Até 5 clientes', 'Performance, Prospecção, Aprovação e Conteúdo', '60 gerações de conteúdo por mês', 'Link do relatório para o cliente'],
@@ -31,7 +31,7 @@ export const site = {
     {
       key: 'agencia',
       name: 'Agência',
-      price: 'R$ 129',
+      price: 'R$ 150',
       period: '/mês',
       description: 'Para gestoras com carteira cheia.',
       features: ['Até 15 clientes', 'Tudo do plano Solo', '200 gerações de conteúdo por mês', 'Suporte prioritário no WhatsApp'],
