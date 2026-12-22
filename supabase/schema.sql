@@ -48,9 +48,14 @@ drop policy if exists "gestora vê só os próprios clientes" on public.clients;
 create policy "gestora vê só os próprios clientes" on public.clients
   for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
 
+-- Versão da linha (rev): sobe a cada gravação. O painel só grava se ainda tiver a
+-- versão mais nova; se outra aba, aparelho ou o cliente (pelo link) gravou antes,
+-- o painel junta as duas versões em vez de apagar a do outro.
+alter table public.clients add column if not exists rev bigint not null default 0;
+
 create or replace function public.touch_updated_at()
 returns trigger language plpgsql as $$
-begin new.updated_at = now(); return new; end $$;
+begin new.updated_at = now(); new.rev = coalesce(old.rev, 0) + 1; return new; end $$;
 
 drop trigger if exists clients_touch on public.clients;
 create trigger clients_touch before update on public.clients
@@ -116,6 +121,7 @@ create table if not exists public.items (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.items add column if not exists rev bigint not null default 0;
 
 create index if not exists items_owner_kind_idx on public.items (owner_id, kind);
 create index if not exists items_client_idx on public.items (client_id);

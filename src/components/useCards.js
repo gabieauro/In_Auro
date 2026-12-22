@@ -9,11 +9,11 @@ import { useItems, useWorkspace } from './workspace';
  * do cliente, pelo Calendário e pelos alertas. Ao publicar, o card vira post do relatório.
  */
 export function useCards() {
-  const { items, save, remove, error } = useItems('card', sampleCards);
+  const { items, save, remove, error, notice, clearNotice } = useItems('card', sampleCards);
   const { updateClient } = useWorkspace();
   const saveCard = useCallback((card, prev) => {
     save(card);
     if (card.col === 'publicado' && prev?.col !== 'publicado' && card.client) updateClient(card.client, c => addPublishedPost(c, card));
   }, [save, updateClient]);
-  return { cards: items, saveCard, remove, error };
+  return { cards: items, saveCard, remove, error, notice, clearNotice };
 }

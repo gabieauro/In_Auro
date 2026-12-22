@@ -18,7 +18,7 @@ export const logTo = (c, a, note) => ({ ...c, history: [...(c.history || []), { 
 
 export default function Aprovacao() {
   const { state, mode } = useWorkspace();
-  const { cards, saveCard, remove, error } = useCards();
+  const { cards, saveCard, remove, error, notice, clearNotice } = useCards();
   const save = c => saveCard(c, (cards || []).find(x => x.id === c.id));
   const [view, setView] = useState('board');
   const [f, setF] = useState({ client: '', format: '', month: '' });
@@ -57,6 +57,7 @@ export default function Aprovacao() {
           </button>
         </div>
         {error && <p className="mb-3 text-sm text-rose-600">{error}</p>}
+        {notice && <p role="status" className="mb-3 text-sm text-amber-800 bg-amber-50 rounded-lg px-3 py-2 flex justify-between gap-3">{notice}<button type="button" onClick={clearNotice} aria-label="Fechar aviso">✕</button></p>}
         {mode === 'cloud' && !clients.length && <p className="mb-4 text-sm bg-white rounded-xl p-3">Cadastre um cliente em <b>Performance</b> primeiro: o quadro usa os mesmos clientes.</p>}
         <div className="flex flex-wrap gap-2.5 items-center pb-4">
           <div className="flex bg-[#EFE8DC] rounded-xl p-1" role="group" aria-label="Visão">
