@@ -272,7 +272,7 @@ grant insert (id, name), update (id, name) on public.profiles to authenticated;
 create or replace function public.plan_limits(p_plan text)
 returns table (max_clients int, gen_month int) language sql immutable as $$
   select case p_plan when 'agencia' then 15 else 5 end,
-         case p_plan when 'agencia' then 200 else 60 end
+         case p_plan when 'agencia' then 120 else 45 end
 $$;
 
 create or replace function public.current_plan(p_uid uuid)
@@ -366,5 +366,5 @@ create table if not exists public.schema_version (
 alter table public.schema_version enable row level security;
 revoke all on public.schema_version from anon, authenticated;
 
-insert into public.schema_version (version, name) values (7, 'In Auro v7 – Versão dos dados e planos')
+insert into public.schema_version (version, name) values (8, 'In Auro v8 – Cotas do gerador')
 on conflict (version) do update set name = excluded.name, applied_at = now();

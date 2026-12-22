@@ -60,6 +60,7 @@ do $$ begin
   begin insert into public.clients(data) values ('{}'); raise exception 'FALHOU: Solo tem até 5 clientes' using errcode = 'XX000';
   exception when sqlstate 'XX000' then raise; when raise_exception then null; end;
   assert (public.my_plan() ->> 'max_clients')::int = 5, 'my_plan mostra o limite';
+  assert (public.my_plan() ->> 'gen_month')::int = 45, 'Solo tem 45 gerações por mês';
 end $$;
 
 -- Link vencido para de funcionar

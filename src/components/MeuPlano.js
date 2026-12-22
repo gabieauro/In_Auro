@@ -9,7 +9,7 @@ import { CenterMessage, btnGhost, btnPrimary, card } from './ui';
 
 const NAMES = { solo: 'Solo', agencia: 'Agência' };
 // Mesmos números da função plan_limits (supabase/schema.sql), para a demonstração.
-const DEMO = { plan: 'solo', chosen: 'solo', until: null, max_clients: 5, gen_month: 60, gen_used: 12 };
+const DEMO = { plan: 'solo', chosen: 'solo', until: null, max_clients: 5, gen_month: 45, gen_used: 12 };
 
 function Meter({ label, used, max }) {
   const pct = Math.min(100, max ? (used / max) * 100 : 0);

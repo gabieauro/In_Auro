@@ -23,4 +23,5 @@ no fim do `schema.sql` e rode os testes (`npm run test:db`, que também roda no 
 | v4 | In Auro v4 – Cota do gerador | Tabela `gen_usage` e limite diário de gerações. | 72f47c7 |
 | v5 | In Auro v5 – Kit no site | Kit da Gestora dentro dos dados do cliente; relatório do cliente sem dados comerciais. | 7915385 |
 | v6 | In Auro v6 – Link do cliente seguro | Link vale 90 dias; cliente só aprova o que está esperando e não vê o histórico; card só no cliente da própria gestora. | 8096807 |
-| v7 | In Auro v7 – Versão dos dados e planos | Coluna `rev` para juntar edições simultâneas sem perder a aprovação do cliente; planos Solo e Agência com limite de clientes e cota mensal do gerador; tabela `schema_version`. | este |
+| v7 | In Auro v7 – Versão dos dados e planos | Coluna `rev` para juntar edições simultâneas sem perder a aprovação do cliente; planos Solo e Agência com limite de clientes e cota mensal do gerador; tabela `schema_version`. | 79d0d32 |
+| v8 | In Auro v8 – Cotas do gerador | Cota mensal do gerador: Solo 45 e Agência 120 gerações (antes 60 e 200), para nenhum plano dar prejuízo com os preços de R$ 60 e R$ 150. | este |

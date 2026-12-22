@@ -95,7 +95,7 @@ O projeto tem 18 agentes do Claude Code em `.claude/agents/` (pesquisadores, jui
 
 ## Planos e cobrança
 
-Cada conta começa no plano **Solo** (até 5 clientes e 60 gerações por mês). O plano **Agência** dá até 15 clientes e 200 gerações. Os limites são conferidos no banco, não só na tela.
+Cada conta começa no plano **Solo** (até 5 clientes e 45 gerações por mês). O plano **Agência** dá até 15 clientes e 120 gerações. Os limites são conferidos no banco, não só na tela.
 
 Enquanto não há cobrança automática, a cobrança é manual (Pix ou boleto):
 
