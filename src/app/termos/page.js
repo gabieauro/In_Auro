@@ -36,7 +36,7 @@ export default function Page() {
       <p>Clientes de profissões regulamentadas têm regras próprias de publicidade, como a OAB para advogados, o CFM para médicos e o CFP para psicólogos. O gerador inclui um resumo dessas regras quando reconhece a profissão do cliente, mas esse resumo não substitui as normas. É responsabilidade de quem publica conferir se o conteúdo segue essas regras.</p>
 
       <H2>6. Limites de uso</H2>
-      <p>O gerador tem um limite de gerações por conta por dia, mostrado no painel. Podemos ajustar os limites para manter o serviço estável. Se o limite mudar para pior no seu plano, avisamos antes.</p>
+      <p>O gerador tem uma cota de gerações por conta por mês, de acordo com o plano, mostrada em Meu plano. Cada plano também tem um limite de clientes. Podemos ajustar os limites para manter o serviço estável. Se o limite mudar para pior no seu plano, avisamos antes.</p>
 
       <H2>7. Dados dos seus clientes (operação de dados)</H2>
       <p>Para os dados que você coloca no painel sobre clientes e contatos, você é a controladora, e a {site.name} é a operadora (LGPD, arts. 37 a 40). Nós nos comprometemos a:</p>

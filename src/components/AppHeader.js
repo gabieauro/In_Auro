@@ -39,6 +39,7 @@ export default function AppHeader({ children }) {
                 : <button type="button" onClick={() => setEditingName(true)} title="Editar nome" className="font-medium text-slate-800 hover:underline decoration-dotted underline-offset-4">{state.gestora}</button>}
             </div>
             {children}
+            <Link href={`${base}/plano`} className="text-sm text-slate-600 hover:text-slate-900">Meu plano</Link>
             <button type="button" onClick={signOut} className="text-sm text-slate-500 hover:text-slate-900">{mode === 'demo' ? 'Sair da demo' : 'Sair'}</button>
           </div>
         </div>

@@ -23,7 +23,7 @@ export default function Page() {
         <li><strong>Gestão do cliente:</strong> status e saúde da relação, dados comerciais (plano, valor mensal, dia de vencimento, forma de pagamento, escopo, início e fim do contrato, fidelidade e aviso prévio), contatos do cliente (responsável, quem aprova, WhatsApp e e-mail), demandas, histórico de conversas e decisões, e o calendário de conteúdos. Esses dados <strong>nunca aparecem no link do cliente</strong>.</li>
         <li><strong>Prospecção:</strong> nome, perfil no Instagram, cidade, WhatsApp, e-mail, números públicos dos Reels e as suas anotações sobre o contato.</li>
         <li><strong>Aprovação de conteúdo:</strong> os cards de conteúdo e os comentários, aprovações e pedidos de ajuste que o seu cliente faz pelo link dele.</li>
-        <li><strong>Uso do gerador:</strong> contamos quantas gerações cada conta faz por dia, para aplicar o limite de uso.</li>
+        <li><strong>Uso do gerador:</strong> contamos quantas gerações cada conta faz por dia, para aplicar a cota mensal do plano. Também guardamos o plano contratado e até quando ele vale.</li>
         <li><strong>Demonstração:</strong> o que você digita na demonstração fica só no seu navegador e não é enviado para nós.</li>
       </ul>
 
