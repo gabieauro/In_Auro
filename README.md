@@ -16,7 +16,7 @@ Site da agência In Auro com o painel que junta as quatro ferramentas num lugar 
 
 Na demonstração as mesmas telas existem em `/demo/...`. O gerador só funciona logado.
 
-Feito com Next.js 14, Tailwind CSS e Supabase (login e banco de dados).
+Feito com Next.js 15, Tailwind CSS e Supabase (login e banco de dados).
 
 ## Rodar no computador
 
@@ -44,19 +44,23 @@ Abra http://localhost:3000. Sem o Supabase configurado, a landing e a `/demo` fu
    - `NEXT_PUBLIC_SUPABASE_URL` = Project URL do passo 1.3
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = chave anon do passo 1.3
    - `ANTHROPIC_API_KEY` = chave da API do Claude (https://platform.claude.com), usada só pelo gerador de roteiros. Sem ela o resto do site funciona normalmente.
+   - `GERADOR_LIMITE_DIA` (opcional) = gerações por pessoa por dia. O padrão é 20.
 4. Clique em **Deploy**. Para usar seu domínio, vá em **Settings → Domains**.
 
 Para rodar localmente com o banco, copie `.env.example` para `.env.local` e preencha os mesmos valores.
 
 ## Antes de divulgar
 
-- **Preços, WhatsApp e e-mail:** edite `src/site.config.js`. Os preços que estão lá são exemplos.
+- **Preços, WhatsApp e e-mail:** edite `src/site.config.js`. Os preços que estão lá são exemplos. O `contactEmail` é obrigatório: ele aparece no rodapé e é o canal de privacidade nas páginas legais.
+- **Privacidade e termos:** as páginas `/privacidade` e `/termos` são um rascunho para lançar (`src/app/privacidade/page.js` e `src/app/termos/page.js`). Peça a um advogado para revisar, principalmente antes de atender clientes da saúde e do direito. Prazos citados lá (resposta em 15 dias, exclusão em 30 dias) são compromissos seus: ajuste se precisar.
+- **Gasto com a IA:** defina um teto mensal de gasto e um alerta no Console da Claude (https://platform.claude.com). O gerador já tem limite diário por pessoa (`GERADOR_LIMITE_DIA`).
 - **E-mails de confirmação:** o Supabase gratuito envia poucos e-mails por hora. Para lançar, configure um SMTP próprio em **Authentication → Emails → SMTP Settings** (ex.: Resend, Brevo).
 - **Cobrança:** o site ainda não cobra assinatura. Os botões dos planos levam ao cadastro. Para cobrar, o próximo passo é integrar Stripe, Mercado Pago, Asaas ou Hotmart e limitar o número de clientes por plano.
 
 ## Como os dados são guardados
 
 - Perfis da prospecção e cards do quadro ficam na tabela `items` (campo `kind`), com as mesmas regras de segurança. Se você já tinha rodado o `schema.sql` antes, rode de novo: ele só acrescenta o que falta.
+- O limite do gerador fica na tabela `gen_usage` e na função `use_generation`. Se o `schema.sql` novo não foi rodado, o gerador responde "em manutenção" em vez de gerar sem limite.
 - O link do cliente usa as funções `get_shared_cards` e `shared_card_action`: o cliente só vê os cards dele (fora de "Ideias") e só pode aprovar, pedir ajuste ou comentar.
 - Perfis do painel antigo de Análise de Perfis: copie o backup lá (“Copiar backup de todos”) e cole em Prospecção → Importar.
 

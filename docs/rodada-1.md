@@ -8,7 +8,7 @@ Data: 22/12/2026. Ninguém mexeu no código, todos os agentes só analisaram. Na
 
 **Correções no código**
 1. **Cota no gerador.** Criar um limite diário por usuário e baixar `max_tokens` de 16000 para 4000–6000 (`src/app/api/gerar/route.js:18-21,50`). Hoje qualquer pessoa cria uma conta e pode gerar sem limite, por conta da In Auro.
-2. **Next 14.2.15 → 14.2.35** (`package.json`). A versão instalada tem um alerta de segurança crítico. A 14.2.35 é a última da linha 14.
+2. **Atualizar o Next** (`package.json`). A versão instalada tem alertas de segurança críticos. O juiz propôs subir só para a 14.2.35, mas na correção o `npm audit` mostrou que ela ainda tem 3 alertas críticos. Por isso a correção foi para a 15.5.31, como o CSO tinha proposto.
 3. **Política de privacidade, termos de uso e canal de contato** no rodapé (`src/app/page.js:142-145`). A LGPD exige.
 
 **Configurações (feitas pela dona, sem código)**
@@ -58,9 +58,9 @@ Data: 22/12/2026. Ninguém mexeu no código, todos os agentes só analisaram. Na
 - Aviso na demo sobre os dados salvos no navegador.
 
 ## Ordem sugerida (um commit por pacote)
-1. P1: Next 14.2.35.
-2. P2: cota, `max_tokens`, timeout e registro de erros no gerador.
-3. P3: páginas legais e e-mail de contato (depende do advogado e do e-mail).
+1. P1: Next 15.5.31 (feito).
+2. P2: cota, `max_tokens`, timeout e registro de erros no gerador (feito).
+3. P3: páginas legais (feito, em rascunho para o advogado revisar). Falta o e-mail de contato.
 4. P4 a P9: o bloco B, em pacotes separados. O P8 é a migração para o Next 15, num commit sozinho e com teste completo.
 
 Antes de cada deploy: `npm run build`, prévia de deploy na Vercel e o roteiro de teste manual do agente de backend.
@@ -75,7 +75,7 @@ Antes de cada deploy: `npm run build`, prévia de deploy na Vercel e o roteiro d
 | Modelo mais barato no resumo | Sim. Manter o modelo maior só no roteiro |
 | Advogado | Contratar um para a política, os termos e as regras por profissão |
 | Domínio e e-mail | Comprar um domínio e usar um e-mail nele, que serve também para o SMTP |
-| Next 15 agora? | Não antes de lançar. Subir para 14.2.35 já e migrar no bloco B |
+| Next 15 agora? | Já feito: a 14.2.35 não resolvia os alertas críticos |
 
 **Custo por geração (estimativa do CFO):** de US$ 0,05 a 0,09 numa geração típica, chegando a US$ 0,34 no pior caso.
 
