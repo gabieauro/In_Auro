@@ -17,7 +17,7 @@ Site da agência In Auro com o painel que junta as quatro ferramentas num lugar 
 
 Na demonstração as mesmas telas existem em `/demo/...`. O gerador só funciona logado.
 
-Na ficha de cada cliente há dois grupos de abas: **Gestão** (Dados e contrato, Produção, Demandas, Histórico), que só a gestora vê, e **Relatório** (Marco Zero, Acompanhamento Mensal, Conteúdos, Leads, Dashboard Executivo), que é o que o cliente vê. Conteúdos marcados como Publicado na Produção entram sozinhos na aba Conteúdos do relatório.
+Na ficha de cada cliente há dois grupos de abas: **Gestão** (Dados e contrato, Produção, Demandas, Histórico), que só a gestora vê, e **Relatório** (Marco Zero, Acompanhamento Mensal, Conteúdos, Leads, Dashboard Executivo), que é o que o cliente vê. A aba Produção, o quadro de Aprovação e o Calendário mostram a mesma lista de conteúdos (os cards): o que muda num lugar aparece nos outros e no link do cliente. O prazo de aprovação é um só: 48 horas a partir do envio. Conteúdos marcados como Publicado (Reels, Carrossel, Post ou Preguiçoso) entram sozinhos na aba Conteúdos do relatório. Contas antigas têm a Produção copiada para os cards na primeira vez que o painel abre.
 
 Os 22 materiais do processo de atendimento (proposta, contrato, onboarding, briefing, relatório, fidelização, encerramento) estão na pasta [`kit/`](kit/README.md).
 

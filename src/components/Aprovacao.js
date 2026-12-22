@@ -1,9 +1,10 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { newId } from '@/lib/format';
-import { COLS, FORMATS, LINES, colName, isLate, sampleCards, ymd } from '@/lib/quadro';
+import { COLS, FORMATS, LINES, colName, isLate, ymd } from '@/lib/quadro';
 import AppHeader from './AppHeader';
-import { useItems, useWorkspace } from './workspace';
+import { useWorkspace } from './workspace';
+import { useCards } from './useCards';
 import { shareValid } from '@/lib/store';
 import { CenterMessage, btnAccent, btnGhost } from './ui';
 import { Board, Calendar, CardBody, Sheet, pinkBtn } from './quadro-ui';
@@ -17,7 +18,8 @@ export const logTo = (c, a, note) => ({ ...c, history: [...(c.history || []), { 
 
 export default function Aprovacao() {
   const { state, mode } = useWorkspace();
-  const { items: cards, save, remove, error } = useItems('card', sampleCards);
+  const { cards, saveCard, remove, error } = useCards();
+  const save = c => saveCard(c, (cards || []).find(x => x.id === c.id));
   const [view, setView] = useState('board');
   const [f, setF] = useState({ client: '', format: '', month: '' });
   const [open, setOpen] = useState(null);

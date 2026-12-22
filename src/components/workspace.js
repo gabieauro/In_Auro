@@ -8,6 +8,8 @@ import { cloudItems, cloudStore, demoItems, demoStore } from '@/lib/store';
 import { clone, randomToken } from '@/lib/format';
 import { sampleCarlos } from '@/lib/sample';
 import { normalizeClient } from '@/lib/gestao';
+import { pipelineToCard } from '@/lib/cards';
+import { sampleCards } from '@/lib/quadro';
 import { CenterMessage, btnPrimary, btnGhost } from './ui';
 
 const WorkspaceContext = createContext(null);
@@ -29,6 +31,28 @@ export function WorkspaceProvider({ mode, children }) {
   const timers = useRef({});
 
   const apply = next => { stateRef.current = next; setState(next); };
+
+  // A antiga lista de Produção (client.pipeline) virou cards. Migra uma vez, sem duplicar:
+  // cada card guarda fromPipeline com o id de origem, e a lista do cliente é esvaziada depois.
+  const migratePipelines = async s => {
+    const pend = s.clients.filter(c => Array.isArray(c.pipeline) && c.pipeline.length);
+    if (!pend.length) return s;
+    const items = mode === 'demo' ? demoItems('card', sampleCards) : cloudItems('card');
+    const existing = await items.list();
+    const done = new Set(existing.map(c => c.fromPipeline).filter(Boolean));
+    const clients = [];
+    for (const c of s.clients) {
+      if (!pend.includes(c)) { clients.push(c); continue; }
+      // Na demonstração os exemplos já têm cards próprios.
+      if (!(mode === 'demo' && c.sample)) {
+        for (const p of c.pipeline) if (!done.has(p.id)) await items.save(pipelineToCard(c.id, p));
+      }
+      const next = { ...c, pipeline: [] };
+      await storeRef.current.save(next);
+      clients.push(next);
+    }
+    return { ...s, clients };
+  };
   const applyLoaded = s => apply({ ...s, clients: s.clients.map(normalizeClient) });
 
   useEffect(() => {
@@ -36,7 +60,7 @@ export function WorkspaceProvider({ mode, children }) {
     (async () => {
       if (mode === 'demo') {
         storeRef.current = demoStore();
-        const s = await storeRef.current.load();
+        const s = await migratePipelines(await storeRef.current.load());
         if (!cancelled) { applyLoaded(s); setStatus('ready'); }
         return;
       }
@@ -48,7 +72,7 @@ export function WorkspaceProvider({ mode, children }) {
         if (!session) { router.replace('/entrar'); return; }
         storeRef.current = cloudStore(session.user);
         setUser(session.user);
-        const s = await storeRef.current.load();
+        const s = await migratePipelines(await storeRef.current.load());
         if (!cancelled) { applyLoaded(s); setStatus('ready'); }
       } catch (e) {
         if (!cancelled) { setErrorMsg(traduzErro(e)); setStatus('error'); }

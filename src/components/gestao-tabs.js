@@ -3,9 +3,12 @@ import { useState } from 'react';
 import { CLASSIFICACOES, dateBR, parseNum, todayISO, ymLabel } from '@/lib/format';
 import {
   CANAIS, CONTENT_FORMATS, CONTENT_STATUS, CONTENT_STATUS_TONE, DEMAND_STATUS, DEMAND_TYPES, FIDELIDADES, HEALTH,
-  HISTORY_TONE, HISTORY_TYPES, PAGAMENTOS, PILARES, PILAR_DOT, PLANOS, PRIORIDADES, PRIORIDADE_TONE, STATUS,
-  applyContentChange, clientAlerts, daysBetween, isLateApproval, isOpenDemand, lastContact, newContent, newDemand, newHistory,
+  HISTORY_TONE, HISTORY_TYPES, PAGAMENTOS, PILARES, PLANOS, PRIORIDADES, PRIORIDADE_TONE, STATUS,
+  clientAlerts, daysBetween, isOpenDemand, lastContact, lineDot, newContent, newDemand, newHistory,
 } from '@/lib/gestao';
+import { cardToContent, contentToCard, moveCard, STATUS_COL } from '@/lib/cards';
+import { isLate } from '@/lib/quadro';
+import { useCards } from './useCards';
 import { ConfirmButton, SectionTitle, btnGhost, btnPrimary, card, td, th } from './ui';
 import { AlertChip, Chip, MonthCalendar, Modal, Segmented, TextField, fmtMoney, label, shortDate } from './gestao-ui';
 
@@ -15,7 +18,8 @@ export function DadosTab({ client, update }) {
   const setC = (k, v) => update(c => { c.commercial[k] = v; });
   const set = (k, v) => update(c => { c[k] = v; });
   const today = todayISO();
-  const alerts = clientAlerts(client);
+  const { cards } = useCards();
+  const alerts = clientAlerts(client, cards || []);
   const facts = [
     ['Dias de casa', cm.start ? `${Math.max(0, daysBetween(cm.start, today))} dias` : '—'],
     ['Renova em', cm.end ? (daysBetween(today, cm.end) >= 0 ? `${daysBetween(today, cm.end)} dias` : 'Vencido') : '—'],
@@ -130,33 +134,36 @@ export function ContentEditor({ item, onSave, onDelete, onClose }) {
         {inp('date', 'Data de publicação', { type: 'date' })}
         {sel('status', 'Status', CONTENT_STATUS)}
         {sel('format', 'Formato', CONTENT_FORMATS)}
-        {sel('pillar', 'Pilar', PILARES)}
+        {sel('pillar', 'Linha editorial', PILARES)}
         {sel('objective', 'Objetivo', Object.keys(CLASSIFICACOES))}
         {inp('link', 'Link da arte (Canva, Drive)', { placeholder: 'https://' })}
         {inp('caption', 'Legenda / roteiro', { wide: true, multiline: true, rows: 4 })}
       </div>
       <fieldset className="rounded-xl bg-slate-50 border border-slate-200 p-4 grid sm:grid-cols-2 gap-3">
         <legend className="px-1 text-xs font-semibold text-slate-700 eyebrow">Aprovação</legend>
-        {inp('approvalDue', 'Prazo de aprovação', { type: 'date' })}
-        <div><label htmlFor="ce-round" className={label}>Rodadas de ajuste</label>
-          <input id="ce-round" type="number" min="0" className="text-input mt-1 tnum" value={f.round} onChange={e => set('round', Math.max(0, +e.target.value || 0))} /></div>
+        <div><div className={label}>Prazo de aprovação</div>
+          <p className="text-sm mt-1.5">{f.approvalDue ? shortDate(f.approvalDue) : 'Começa a contar ao mudar para “Em aprovação”'}</p>
+          <p className="text-[11px] text-slate-500">O cliente tem 48 horas a partir do envio.</p></div>
+        <div><div className={label}>Rodadas de ajuste</div>
+          <p className="text-sm mt-1.5 tnum">{f.round || 0}</p>
+          <p className="text-[11px] text-slate-500">Conta sozinha a cada pedido de ajuste do cliente.</p></div>
         {inp('approvedBy', 'Aprovado por')}
         {inp('approvedAt', 'Aprovado em', { type: 'date' })}
-        {inp('clientNotes', 'Comentários do cliente', { wide: true, multiline: true, rows: 2 })}
+        <p className="sm:col-span-2 text-[11px] text-slate-500">Comentários e aprovações do cliente pelo link aparecem no card, na aba Aprovação.</p>
       </fieldset>
-      {f.status === 'Publicado' && ['Reels', 'Carrossel', 'Foto'].includes(f.format) && <p className="text-xs text-slate-500">Ao salvar como Publicado, o post entra na aba Conteúdos do relatório para você lançar o alcance.</p>}
+      {f.status === 'Publicado' && ['Reels', 'Carrossel', 'Post', 'Preguiçoso'].includes(f.format) && <p className="text-xs text-slate-500">Ao salvar como Publicado, o post entra na aba Conteúdos do relatório para você lançar o alcance.</p>}
       {err && <p className="text-sm text-rose-600" role="alert">{err}</p>}
     </Modal>
   );
 }
 
 export function ContentCard({ item, onOpen, client, compact = false }) {
-  const late = isLateApproval(item);
+  const late = item.late;
   return (
     <button type="button" onClick={onOpen} className={`w-full text-left rounded-lg border bg-white hover:border-slate-300 hover:shadow-sm transition ${compact ? 'px-1.5 py-1' : 'p-3'} ${late ? 'border-rose-300' : 'border-slate-200'}`}>
       {client && <div className="text-[10px] font-semibold text-slate-500 eyebrow truncate">{client.name}</div>}
       <div className={`flex items-start gap-1.5 ${compact ? 'text-[11px] leading-snug' : 'text-sm'} font-medium text-slate-800`}>
-        <span className={`mt-1 w-2 h-2 rounded-full shrink-0 ${PILAR_DOT[item.pillar] || 'bg-slate-300'}`} aria-hidden="true" />
+        <span className="mt-1 w-2 h-2 rounded-full shrink-0" style={{ background: lineDot(item.pillar) }} aria-hidden="true" />
         <span className={compact ? 'line-clamp-2' : ''}>{item.title}</span>
       </div>
       {!compact && (
@@ -172,30 +179,34 @@ export function ContentCard({ item, onOpen, client, compact = false }) {
   );
 }
 
-export function ProducaoTab({ client, update }) {
+/** Cards do cliente no formato da aba Produção, já com o atraso calculado pela regra única de 48h. */
+export function useClientContent(clientId) {
+  const { cards, saveCard, remove } = useCards();
+  const mine = (cards || []).filter(c => !clientId || c.client === clientId);
+  const items = mine.map(c => ({ ...cardToContent(c), late: isLate(c) })).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  const byId = id => (cards || []).find(c => c.id === id);
+  const save = (item, cid) => { const prev = item.id ? byId(item.id) : null; saveCard(contentToCard(item, prev, cid || clientId), prev); };
+  const move = (id, status) => { const prev = byId(id); if (prev) saveCard(moveCard(prev, STATUS_COL[status]), prev); };
+  return { loading: !cards, items, save, move, remove, exists: id => !!byId(id) };
+}
+
+export function ProducaoTab({ client }) {
   const [view, setView] = useState('quadro');
   const [editing, setEditing] = useState(null);
   const [ym, setYm] = useState(todayISO().slice(0, 7));
-  const items = [...client.pipeline].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-
-  const save = item => {
-    update(c => {
-      if (c.pipeline.some(p => p.id === item.id)) applyContentChange(c, item.id, item);
-      else { c.pipeline.push({ ...item, status: 'Ideia' }); applyContentChange(c, item.id, { status: item.status }); }
-    });
-    setEditing(null);
-  };
-  const remove = id => { update(c => { c.pipeline = c.pipeline.filter(p => p.id !== id); }); setEditing(null); };
-  const move = (id, status) => update(c => applyContentChange(c, id, { status }));
+  const content = useClientContent(client.id);
+  const { items, move } = content;
+  const save = item => { content.save(item); setEditing(null); };
+  const remove = id => { content.remove(id); setEditing(null); };
 
   return (
     <section>
-      <SectionTitle title="Produção de conteúdos" hint="Da ideia ao post publicado. O que fica em aprovação também aparece nos alertas de Meus Clientes.">
+      <SectionTitle title="Produção de conteúdos" hint="Da ideia ao post publicado. É a mesma lista da aba Aprovação: o que você muda aqui aparece lá e no link do cliente.">
         <Segmented value={view} onChange={setView} ariaLabel="Visualização" options={[['quadro', 'Quadro'], ['calendario', 'Calendário'], ['lista', 'Lista']]} />
         <button type="button" className={btnPrimary} onClick={() => setEditing(newContent())}>+ Nova pauta</button>
       </SectionTitle>
       <div className="flex flex-wrap gap-3 mb-4 text-xs text-slate-500">
-        {PILARES.map(p => <span key={p} className="inline-flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${PILAR_DOT[p]}`} />{p}</span>)}
+        {PILARES.map(p => <span key={p} className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: lineDot(p) }} />{p}</span>)}
       </div>
 
       {view === 'quadro' && (
@@ -235,7 +246,7 @@ export function ProducaoTab({ client, update }) {
         <div className={`${card} scroll-x`}>
           <table className="w-full min-w-[720px]">
             <thead className="bg-slate-50"><tr>
-              <th className={th}>Data</th><th className={th}>Pauta</th><th className={th}>Formato</th><th className={th}>Pilar</th><th className={th}>Status</th><th className={th}>Aprovação</th>
+              <th className={th}>Data</th><th className={th}>Pauta</th><th className={th}>Formato</th><th className={th}>Linha</th><th className={th}>Status</th><th className={th}>Aprovação</th>
             </tr></thead>
             <tbody>
               {items.length === 0 && <tr><td colSpan={6} className={td + ' text-center text-slate-500 py-8'}>Nenhuma pauta ainda. Comece pelo banco de ideias.</td></tr>}
@@ -244,10 +255,10 @@ export function ProducaoTab({ client, update }) {
                   <td className={td + ' tnum text-slate-500 whitespace-nowrap'}>{dateBR(p.date)}</td>
                   <td className={td + ' font-medium'}>{p.title}</td>
                   <td className={td}>{p.format}</td>
-                  <td className={td}><span className="inline-flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${PILAR_DOT[p.pillar]}`} />{p.pillar}</span></td>
+                  <td className={td}><span className="inline-flex items-center gap-1.5"><span className="w-2 h-2 rounded-full" style={{ background: lineDot(p.pillar) }} />{p.pillar}</span></td>
                   <td className={td}><Chip className={CONTENT_STATUS_TONE[p.status]}>{p.status}</Chip></td>
                   <td className={td + ' text-xs text-slate-500'}>
-                    {p.approvedAt ? `✅ ${shortDate(p.approvedAt)}${p.approvedBy ? ` · ${p.approvedBy}` : ''}` : p.approvalDue ? <span className={isLateApproval(p) ? 'text-rose-600 font-medium' : ''}>Prazo {shortDate(p.approvalDue)}</span> : '—'}
+                    {p.approvedAt ? `✅ ${shortDate(p.approvedAt)}${p.approvedBy ? ` · ${p.approvedBy}` : ''}` : p.approvalDue ? <span className={p.late ? 'text-rose-600 font-medium' : ''}>Prazo {shortDate(p.approvalDue)}</span> : '—'}
                   </td>
                 </tr>
               ))}
@@ -257,7 +268,7 @@ export function ProducaoTab({ client, update }) {
       )}
 
       {editing && <ContentEditor item={editing} onClose={() => setEditing(null)} onSave={save}
-        onDelete={client.pipeline.some(p => p.id === editing.id) ? () => remove(editing.id) : null} />}
+        onDelete={content.exists(editing.id) ? () => remove(editing.id) : null} />}
     </section>
   );
 }
