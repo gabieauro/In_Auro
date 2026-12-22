@@ -149,3 +149,38 @@ revoke all on function public.get_shared_cards(text) from public;
 revoke all on function public.shared_card_action(text, uuid, text, text) from public;
 grant execute on function public.get_shared_cards(text) to anon, authenticated;
 grant execute on function public.shared_card_action(text, uuid, text, text) to anon, authenticated;
+
+-- Cota diária do gerador -------------------------------------------------
+-- Cada geração usa a Claude API e custa dinheiro. A rota /api/gerar chama
+-- use_generation antes de gerar; acima do limite do dia, o pedido é recusado.
+-- Ninguém lê ou grava a tabela direto: só a função abaixo, sempre para o próprio usuário.
+create table if not exists public.gen_usage (
+  owner_id uuid not null references auth.users on delete cascade,
+  day date not null,
+  count int not null default 0,
+  primary key (owner_id, day)
+);
+
+alter table public.gen_usage enable row level security;
+
+-- Conta uma geração para o usuário logado. Devolve quantas ainda restam hoje,
+-- ou -1 se o limite já foi atingido (nesse caso não conta nada).
+create or replace function public.use_generation(p_limit int)
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  today date := (now() at time zone 'America/Sao_Paulo')::date;
+  n int;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  if coalesce(p_limit, 0) <= 0 then return -1; end if;
+  insert into public.gen_usage as g (owner_id, day, count) values (uid, today, 1)
+  on conflict (owner_id, day) do update set count = g.count + 1
+    where g.count < p_limit
+  returning g.count into n;
+  if n is null then return -1; end if;
+  return p_limit - n;
+end $$;
+
+revoke all on function public.use_generation(int) from public, anon;
+grant execute on function public.use_generation(int) to authenticated;

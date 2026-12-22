@@ -45,6 +45,7 @@ export default function Conteudo() {
   const [out, setOut] = useState('');
   const [busy, setBusy] = useState('');
   const [err, setErr] = useState('');
+  const [left, setLeft] = useState(null); // gerações que ainda restam hoje
 
   useEffect(() => { if (!clients.some(c => c.id === clientId)) setClientId(clients[0]?.id || ''); }, [clients, clientId]);
   useEffect(() => { const d = new Date(); d.setDate(d.getDate() + 7); setG(x => ({ ...x, date: x.date || ymd(d) })); }, []);
@@ -59,7 +60,7 @@ export default function Conteudo() {
     const ans = Object.fromEntries(POSQ.map(([k]) => [k, (draft[k] ?? pos[k] ?? '').trim()]));
     if (!ans.a1 || !ans.a2 || !ans.a3) return setErr('Responda pelo menos as 3 primeiras perguntas.');
     setBusy('resumo'); setErr('');
-    try { const r = await gerar({ tipo: 'resumo', ans }, mode); updateClient(cl.id, c => { c.pos = { ...ans, resumo: r.text, at: Date.now() }; }); setEditPos(false); setDraft({}); }
+    try { const r = await gerar({ tipo: 'resumo', ans }, mode); setLeft(r.restantes ?? null); updateClient(cl.id, c => { c.pos = { ...ans, resumo: r.text, at: Date.now() }; }); setEditPos(false); setDraft({}); }
     catch (e) { setErr(e.message); }
     setBusy('');
   };
@@ -67,7 +68,7 @@ export default function Conteudo() {
     if (!g.tema.trim()) return setErr('Escreva o tema do conteúdo.');
     setBusy('gerar'); setErr(''); setOut('');
     const recent = cards.filter(c => c.client === cl.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 15).map(c => c.title);
-    try { const r = await gerar({ tipo: 'conteudo', pos, funil: g.funil, formato: g.formato, tema: g.tema, line: g.line, recent }, mode); setOut(r.text); if (r.truncated) setErr('O texto ficou longo e foi cortado no fim.'); }
+    try { const r = await gerar({ tipo: 'conteudo', pos, funil: g.funil, formato: g.formato, tema: g.tema, line: g.line, recent }, mode); setOut(r.text); setLeft(r.restantes ?? null); if (r.truncated) setErr('O texto ficou longo e foi cortado no fim.'); }
     catch (e) { setErr(e.message); }
     setBusy('');
   };
@@ -86,6 +87,7 @@ export default function Conteudo() {
           <p className="text-xs font-semibold text-[#E0457B] eyebrow">Conteúdo</p>
           <h1 className="font-display font-extrabold text-4xl tracking-tight mt-1">Gerador de roteiros</h1>
           <p className="text-sm text-slate-500 mt-1">Reels, carrosséis e posts preguiçosos por funil, no posicionamento de cada cliente. O conteúdo vai direto para o quadro de aprovação.</p>
+          <p className="text-sm text-slate-600 mt-2">As respostas e o tema são enviados à IA para gerar o texto. Não coloque dados de pacientes, de processos ou outras informações sensíveis.</p>
         </div>
         {mode === 'demo' && <p className="bg-[#F6E7A1] rounded-2xl p-4 text-sm">Na demonstração o gerador fica desligado (cada geração usa a IA). Você pode ver o passo a passo; para gerar, <a href="/entrar?criar=1" className="font-semibold underline">crie sua conta</a>.</p>}
         {!clients.length ? <Step on title="Para quem é o conteúdo?"><p className="text-slate-500">Cadastre um cliente em Performance para começar.</p></Step> : <>
@@ -130,6 +132,7 @@ export default function Conteudo() {
           </Step>
         </>}
         {err && <p className="text-sm font-semibold text-rose-600" role="alert">{err}</p>}
+        {left != null && <p className="text-sm text-slate-600" role="status">Você ainda pode gerar {left} {left === 1 ? 'vez' : 'vezes'} hoje.</p>}
         {out && <section className="bg-white rounded-[20px] p-5 sm:p-6 grid gap-3.5">
           <h2 className="font-display font-extrabold text-2xl">Conteúdo</h2>
           <textarea className="text-input min-h-[360px] leading-relaxed" value={out} onChange={e => setOut(e.target.value)} />
