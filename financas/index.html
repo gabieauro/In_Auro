@@ -490,8 +490,14 @@ function backupCsv(){
  for(const g of ordenados())linhas.push([g.data?br(g.data):'',g.desc,catById(g.cat).nome,(+g.valor||0).toFixed(2).replace('.',','),g.sub?subNome(g.sub):'',g.id].map(q).join(';'));
  return '\ufeff'+linhas.join('\r\n')+'\r\n';
 }
-function baixar(nome,tipo,texto){
+async function baixar(nome,tipo,texto){
  $('bk-txt').value=texto.replace(/^\ufeff/,'');
+ const dl=window.claude?.use?await window.claude.use('downloads').catch(()=>null):null;
+ if(dl){
+  try{await dl.save({filename:nome,data:texto});toast(`Cópia salva: ${nome}.`);return}
+  catch(e){if(e?.code==='declined'){toast('Download cancelado.');return}console.warn('download',e)}
+  toast('Não consegui baixar aqui. Copie o texto abaixo.');$('bk-fall').hidden=false;return;
+ }
  try{
   const url=URL.createObjectURL(new Blob([texto],{type:tipo}));
   const a=document.createElement('a');a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
