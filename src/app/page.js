@@ -141,7 +141,7 @@ export default function Landing() {
 
       <footer className="gutter max-w-6xl mx-auto pb-10 flex flex-wrap justify-between gap-3 text-sm text-[#5C5650]">
         <span>IN AURO · agência de social media</span>
-        <span className="flex gap-4">{site.contactEmail && <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>}<Link href="/entrar">Entrar no painel</Link></span>
+        <span className="flex flex-wrap gap-4">{site.contactEmail && <a href={`mailto:${site.contactEmail}`}>{site.contactEmail}</a>}<Link href="/privacidade">Privacidade</Link><Link href="/termos">Termos de uso</Link><Link href="/entrar">Entrar no painel</Link></span>
       </footer>
     </div>
   );

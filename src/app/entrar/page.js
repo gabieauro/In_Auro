@@ -97,6 +97,7 @@ export default function EntrarPage() {
           </div>
         )}
         {msg && <p role="alert" className={`text-sm rounded-lg px-3 py-2 ${msg.tipo === 'erro' ? 'bg-rose-50 text-rose-700' : 'bg-emerald-50 text-emerald-800'}`}>{msg.texto}</p>}
+        {view === 'criar' && <p className="text-xs text-slate-600">Ao criar a conta, você concorda com os <Link href="/termos" className="underline">Termos de uso</Link> e a <Link href="/privacidade" className="underline">Política de privacidade</Link>.</p>}
         <button type="submit" disabled={busy} className={btnPrimary + ' w-full !py-2.5'}>{busy ? 'Aguarde…' : actions[view]}</button>
       </form>
       <div className="mt-6 pt-5 border-t border-slate-100 text-sm text-slate-500">
