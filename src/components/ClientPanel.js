@@ -83,10 +83,10 @@ function SharePanel({ client, onClose }) {
   return (
     <div className="absolute right-0 top-full mt-2 z-30 w-[min(24rem,calc(100vw-32px))] rounded-xl border border-slate-200 bg-white shadow-lg p-4 text-left">
       <div className="flex items-start justify-between gap-3">
-        <h2 className="text-sm font-semibold text-slate-900">Link do relatório</h2>
+        <h2 className="text-sm font-semibold text-slate-900">Link do cliente</h2>
         <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 leading-none" aria-label="Fechar">×</button>
       </div>
-      <p className="text-xs text-slate-500 mt-1">Quem tiver o link vê o painel deste cliente em modo leitura, sem precisar de conta. Mande direto no WhatsApp.</p>
+      <p className="text-xs text-slate-500 mt-1">O cliente abre sem conta e vê o relatório e os conteúdos para aprovar. Mande direto no WhatsApp.</p>
       {mode === 'demo' && <p className="text-xs text-amber-700 bg-amber-50 rounded-md px-2 py-1.5 mt-2">Na demonstração, o link só abre neste navegador.</p>}
       {client.shareToken ? (
         <div className="mt-3 grid gap-2">
@@ -98,7 +98,7 @@ function SharePanel({ client, onClose }) {
           </div>
         </div>
       ) : (
-        <button type="button" disabled={busy} className={btnPrimary + ' mt-3 w-full'} onClick={() => toggle(true)}>{busy ? 'Criando…' : 'Criar link do relatório'}</button>
+        <button type="button" disabled={busy} className={btnPrimary + ' mt-3 w-full'} onClick={() => toggle(true)}>{busy ? 'Criando…' : 'Criar link do cliente'}</button>
       )}
       {error && <p className="text-xs text-rose-600 mt-2">{error}</p>}
     </div>

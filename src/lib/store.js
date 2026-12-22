@@ -79,3 +79,92 @@ export async function cloudShared(token) {
   if (error) throw error;
   return data;
 }
+
+// ---------------------------------------------------------------------------
+// Itens dos outros módulos (prospecção e quadro de conteúdos).
+// Mesma ideia: na demo ficam no navegador, logado ficam na tabela `items`.
+// kind: 'prospect' | 'card'
+
+const itemsKey = kind => `in-auro-demo-${kind}-v1`;
+
+export function readDemoItems(kind, seed) {
+  try {
+    const raw = localStorage.getItem(itemsKey(kind));
+    if (raw) { const v = JSON.parse(raw); if (Array.isArray(v)) return v; }
+  } catch (e) {}
+  const s = seed ? seed() : [];
+  try { localStorage.setItem(itemsKey(kind), JSON.stringify(s)); } catch (e) {}
+  return s;
+}
+function writeDemoItems(kind, list) { try { localStorage.setItem(itemsKey(kind), JSON.stringify(list)); } catch (e) {} }
+
+export function demoItems(kind, seed) {
+  return {
+    async list() { return readDemoItems(kind, seed); },
+    async save(item) {
+      const list = readDemoItems(kind, seed);
+      const i = list.findIndex(x => x.id === item.id);
+      if (i >= 0) list[i] = item; else list.push(item);
+      writeDemoItems(kind, list);
+    },
+    async remove(id) { writeDemoItems(kind, readDemoItems(kind, seed).filter(x => x.id !== id)); },
+  };
+}
+
+export function cloudItems(kind) {
+  return {
+    async list() {
+      const { data, error } = await supabase.from('items').select('id, data').eq('kind', kind).order('created_at');
+      if (error) throw error;
+      return data.map(r => ({ ...r.data, id: r.id }));
+    },
+    async save(item) {
+      const { id, ...data } = item;
+      const { error } = await supabase.from('items').upsert({ id, kind, client_id: data.client || null, data });
+      if (error) throw error;
+    },
+    async remove(id) {
+      const { error } = await supabase.from('items').delete().eq('id', id);
+      if (error) throw error;
+    },
+  };
+}
+
+// Link do cliente: cards do quadro de aprovação daquele cliente
+export function demoSharedCards(token) {
+  const s = readDemo();
+  const client = s.clients.find(c => c.shareToken === token);
+  if (!client) return [];
+  return readDemoItems('card').filter(c => c.client === client.id && c.col !== 'ideias');
+}
+export function demoSharedAction(token, id, action, text) {
+  const s = readDemo();
+  const client = s.clients.find(c => c.shareToken === token);
+  const list = readDemoItems('card');
+  const c = list.find(x => x.id === id && client && x.client === client.id);
+  if (!c) return null;
+  applyClientAction(c, action, text);
+  writeDemoItems('card', list);
+  return c;
+}
+export async function cloudSharedCards(token) {
+  const { data, error } = await supabase.rpc('get_shared_cards', { p_token: token });
+  if (error) throw error;
+  return data || [];
+}
+export async function cloudSharedAction(token, id, action, text) {
+  const { data, error } = await supabase.rpc('shared_card_action', { p_token: token, p_id: id, p_action: action, p_text: text || '' });
+  if (error) throw error;
+  return data;
+}
+
+/** Mesma regra usada no navegador (demo) e no banco (função shared_card_action). */
+export function applyClientAction(c, action, text) {
+  const at = Date.now();
+  c.history = c.history || [];
+  c.comments = c.comments || [];
+  if (action === 'aprovar') { c.col = 'aprovado'; c.history.push({ a: 'Aprovou', role: 'Cliente', at }); }
+  if (action === 'ajuste') { c.col = 'ajustes'; c.comments.push({ about: 'Pedido de ajuste', text, role: 'Cliente', at }); c.history.push({ a: 'Pediu ajuste', note: text, role: 'Cliente', at }); }
+  if (action === 'comentar') { c.comments.push({ about: 'Geral', text, role: 'Cliente', at }); c.history.push({ a: 'Comentou', note: text.slice(0, 80), role: 'Cliente', at }); }
+  return c;
+}

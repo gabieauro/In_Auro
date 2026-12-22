@@ -1,14 +1,20 @@
-# Performance Social
+# In Auro
 
-Site com landing page de venda e o painel de performance de social media para gestoras.
+Site da agência In Auro com o painel que junta as quatro ferramentas num lugar só:
+**Prospecção** (análise de perfis), **Conteúdo** (gerador de roteiros), **Aprovação** (quadro e calendário com o cliente) e **Performance** (relatório mensal).
 
 | Endereço | O que é |
 | --- | --- |
-| `/` | Landing page pública |
-| `/demo` | Demonstração com 3 clientes de exemplo, sem login (dados ficam no navegador) |
+| `/` | Site da agência |
+| `/demo` | Demonstração sem login, com exemplos (dados ficam no navegador) |
 | `/entrar` | Login, cadastro e recuperação de senha |
-| `/app` | Painel da gestora logada (dados na nuvem) |
-| `/r/<código>` | Relatório do cliente em modo leitura, aberto por link |
+| `/app` | Performance: clientes, Marco Zero, meses, conteúdos, leads, dashboard |
+| `/app/prospeccao` | Análise de perfis e mensagens de abordagem |
+| `/app/aprovacao` | Quadro de aprovação (6 colunas) e calendário |
+| `/app/conteudo` | Gerador de roteiros por funil, que cria cards no quadro |
+| `/r/<código>` | Link do cliente: aprovar conteúdos + relatório, sem login |
+
+Na demonstração as mesmas telas existem em `/demo/...`. O gerador só funciona logado.
 
 Feito com Next.js 14, Tailwind CSS e Supabase (login e banco de dados).
 
@@ -37,6 +43,7 @@ Abra http://localhost:3000. Sem o Supabase configurado, a landing e a `/demo` fu
 3. Em **Environment Variables**, adicione:
    - `NEXT_PUBLIC_SUPABASE_URL` = Project URL do passo 1.3
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = chave anon do passo 1.3
+   - `ANTHROPIC_API_KEY` = chave da API do Claude (https://platform.claude.com), usada só pelo gerador de roteiros. Sem ela o resto do site funciona normalmente.
 4. Clique em **Deploy**. Para usar seu domínio, vá em **Settings → Domains**.
 
 Para rodar localmente com o banco, copie `.env.example` para `.env.local` e preencha os mesmos valores.
@@ -48,6 +55,10 @@ Para rodar localmente com o banco, copie `.env.example` para `.env.local` e pree
 - **Cobrança:** o site ainda não cobra assinatura. Os botões dos planos levam ao cadastro. Para cobrar, o próximo passo é integrar Stripe, Mercado Pago, Asaas ou Hotmart e limitar o número de clientes por plano.
 
 ## Como os dados são guardados
+
+- Perfis da prospecção e cards do quadro ficam na tabela `items` (campo `kind`), com as mesmas regras de segurança. Se você já tinha rodado o `schema.sql` antes, rode de novo: ele só acrescenta o que falta.
+- O link do cliente usa as funções `get_shared_cards` e `shared_card_action`: o cliente só vê os cards dele (fora de "Ideias") e só pode aprovar, pedir ajuste ou comentar.
+- Perfis do painel antigo de Análise de Perfis: copie o backup lá (“Copiar backup de todos”) e cole em Prospecção → Importar.
 
 - Cada cliente é uma linha na tabela `clients`, com Marco Zero, meses, posts e análises num campo `data` (JSON).
 - Regras de segurança (RLS) garantem que cada gestora só lê e altera os próprios clientes.

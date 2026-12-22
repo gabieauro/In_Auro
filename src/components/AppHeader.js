@@ -1,12 +1,20 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useWorkspace } from './workspace';
 import { Logo } from './ui';
 
 export default function AppHeader({ children }) {
   const { state, setGestora, signOut, mode, base } = useWorkspace();
   const [editingName, setEditingName] = useState(false);
+  const path = usePathname() || '';
+  const modules = [
+    [base, 'Performance', p => p === base || p.startsWith(base + '/cliente')],
+    [base + '/prospeccao', 'Prospecção', p => p.startsWith(base + '/prospeccao')],
+    [base + '/aprovacao', 'Aprovação', p => p.startsWith(base + '/aprovacao')],
+    [base + '/conteudo', 'Conteúdo', p => p.startsWith(base + '/conteudo')],
+  ];
   return (
     <>
       {mode === 'demo' && (
@@ -19,7 +27,7 @@ export default function AppHeader({ children }) {
       )}
       <header className="bg-white border-b border-slate-200">
         <div className="gutter max-w-6xl mx-auto py-3 flex flex-wrap items-center gap-3">
-          <Link href={base} aria-label="Meus Clientes"><Logo /></Link>
+          <Link href={base} aria-label="Início do painel"><Logo /></Link>
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-2 text-sm text-slate-500">
               <span>Gestora:</span>
@@ -33,6 +41,14 @@ export default function AppHeader({ children }) {
             <button type="button" onClick={signOut} className="text-sm text-slate-500 hover:text-slate-900">{mode === 'demo' ? 'Sair da demo' : 'Sair'}</button>
           </div>
         </div>
+        <nav className="gutter max-w-6xl mx-auto scroll-x" aria-label="Módulos">
+          <div className="flex gap-1 min-w-max -mb-px">
+            {modules.map(([href, label, on]) => (
+              <Link key={href} href={href} aria-current={on(path) ? 'page' : undefined}
+                className={`px-3 py-2.5 text-sm font-medium border-b-2 transition-colors ${on(path) ? 'border-[#E0457B] text-slate-900' : 'border-transparent text-slate-500 hover:text-slate-900'}`}>{label}</Link>
+            ))}
+          </div>
+        </nav>
       </header>
     </>
   );

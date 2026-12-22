@@ -3,7 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState } f
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cloudEnabled, supabase } from '@/lib/supabase';
-import { cloudStore, demoStore } from '@/lib/store';
+import { cloudItems, cloudStore, demoItems, demoStore } from '@/lib/store';
 import { clone, randomToken } from '@/lib/format';
 import { SAMPLE_CARLOS } from '@/lib/sample';
 import { CenterMessage, btnPrimary, btnGhost } from './ui';
@@ -160,4 +160,36 @@ export function SaveIndicator() {
   if (saveState === 'error') return <button type="button" onClick={retrySave} className="text-xs font-medium text-rose-600 hover:underline">Não salvou. Tentar de novo</button>;
   const where = mode === 'demo' ? 'neste navegador' : 'na nuvem';
   return <span className="text-xs text-slate-400" aria-live="polite">{saveState === 'saving' ? 'Salvando…' : `Salvo ${where}`}</span>;
+}
+
+/** Lista de itens de um módulo (prospecção, quadro), salva no navegador (demo) ou na nuvem. */
+export function useItems(kind, seed) {
+  const { mode } = useWorkspace();
+  const [items, setItems] = useState(null);
+  const [error, setError] = useState('');
+  const storeRef = useRef(null);
+  const listRef = useRef([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    storeRef.current = mode === 'demo' ? demoItems(kind, seed) : cloudItems(kind);
+    storeRef.current.list()
+      .then(l => { if (!cancelled) { listRef.current = l; setItems(l); } })
+      .catch(e => { if (!cancelled) { setError(e.message || String(e)); setItems([]); } });
+    return () => { cancelled = true; };
+    // seed é estável (função de módulo)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, kind]);
+
+  const save = useCallback(async item => {
+    const next = listRef.current.some(x => x.id === item.id) ? listRef.current.map(x => x.id === item.id ? item : x) : [...listRef.current, item];
+    listRef.current = next; setItems(next);
+    try { await storeRef.current.save(item); setError(''); } catch (e) { setError('Não foi possível salvar: ' + (e.message || e)); }
+  }, []);
+  const remove = useCallback(async id => {
+    listRef.current = listRef.current.filter(x => x.id !== id); setItems(listRef.current);
+    try { await storeRef.current.remove(id); } catch (e) { setError('Não foi possível excluir: ' + (e.message || e)); }
+  }, []);
+
+  return { items, save, remove, error };
 }

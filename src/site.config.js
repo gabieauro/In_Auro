@@ -1,7 +1,7 @@
 // Textos e valores do site que você deve revisar antes de publicar.
 export const site = {
-  name: 'Performance Social',
-  description: 'O painel de inteligência de social media para gestoras: Marco Zero, acompanhamento mensal, conteúdos, leads e um relatório pronto para mandar ao cliente.',
+  name: 'In Auro',
+  description: 'In Auro: agência de social media e o painel que junta tudo: análise de perfis para prospectar, aprovação de conteúdo com o cliente, gerador de roteiros e relatório de performance.',
   // Número com DDI e DDD, só dígitos (ex.: '5511999998888'). Vazio esconde o botão de WhatsApp.
   whatsapp: '',
   contactEmail: '',
@@ -12,7 +12,7 @@ export const site = {
       price: 'R$ 49',
       period: '/mês',
       description: 'Para quem está começando a carteira.',
-      features: ['Até 5 clientes', 'As 5 abas do painel', 'Link do relatório para o cliente', 'Dados salvos na nuvem'],
+      features: ['Até 5 clientes', 'Performance, Prospecção, Aprovação e Conteúdo', 'Link do relatório para o cliente', 'Dados salvos na nuvem'],
       cta: 'Começar no Solo',
       highlight: false,
     },
