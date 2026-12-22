@@ -353,3 +353,18 @@ end $$;
 
 revoke all on function public.my_plan() from public, anon;
 grant execute on function public.my_plan() to authenticated;
+
+-- Histórico de versões do banco -----------------------------------------------
+-- Cada vez que este arquivo é rodado, registra a versão. Para ver qual está no ar:
+--   select * from public.schema_version order by version;
+-- A lista com o que mudou em cada versão está em supabase/VERSOES.md.
+create table if not exists public.schema_version (
+  version int primary key,
+  name text not null,
+  applied_at timestamptz not null default now()
+);
+alter table public.schema_version enable row level security;
+revoke all on public.schema_version from anon, authenticated;
+
+insert into public.schema_version (version, name) values (7, 'In Auro v7 – Versão dos dados e planos')
+on conflict (version) do update set name = excluded.name, applied_at = now();

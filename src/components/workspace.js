@@ -86,6 +86,8 @@ export function WorkspaceProvider({ mode, children }) {
       }
     })();
     return () => { cancelled = true; };
+    // applyLoaded e migratePipelines só usam refs e setters estáveis: rodar de novo seria carregar duas vezes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, router]);
 
   useEffect(() => {

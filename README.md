@@ -104,3 +104,10 @@ Enquanto não há cobrança automática, a cobrança é manual (Pix ou boleto):
 3. Passada a data de `plan_until`, a conta volta sozinha aos limites do Solo. Deixe `plan_until` vazio para não vencer.
 
 Para mudar os números dos planos, edite a função `plan_limits` no `supabase/schema.sql` e os textos em `src/site.config.js`.
+
+## Conferência automática e avisos
+
+- **A cada push e pull request** o GitHub roda lint, os testes das regras (`npm test`), o build, o `npm audit` e os testes do banco (`npm run test:db`, num Postgres de teste). O resultado aparece como ✓ ou ✗ no commit (aba Actions).
+- **Dependabot** abre pull requests semanais com atualizações das bibliotecas (as grandes ficam de fora, para revisão à parte).
+- **Erros**: se uma tela quebrar, aparece uma página em português e o erro vai para os logs da Vercel (Logs → procure por `in-auro`). O código do link do cliente nunca vai para o log. Para receber aviso por e-mail, crie um alerta de log na Vercel com esse filtro.
+- **Banco**: a lista de versões fica em `supabase/VERSOES.md`, e o Supabase registra a versão rodada na tabela `schema_version`.
