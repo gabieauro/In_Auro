@@ -1,19 +1,25 @@
 // Quadro de aprovação de conteúdos: colunas, formatos, linhas editoriais e exemplos.
 import { uid } from './format';
 
+// Uma lista só de conteúdos: o quadro de Aprovação, a aba Produção do cliente e o
+// Calendário mostram os mesmos cards (tabela items, kind 'card').
 export const COLS = [
   ['ideias', 'Ideias'], ['producao', 'Em produção'], ['aprovacao', 'Para aprovação'],
-  ['ajustes', 'Ajustes pedidos'], ['aprovado', 'Aprovado'], ['publicado', 'Agendado / Publicado'],
+  ['ajustes', 'Ajustes pedidos'], ['aprovado', 'Aprovado'], ['agendado', 'Agendado'], ['publicado', 'Publicado'],
 ];
 export const colName = k => (COLS.find(c => c[0] === k) || [k, k])[1];
-export const FORMATS = ['Reels', 'Carrossel', 'Preguiçoso', 'Stories', 'Post'];
+export const FORMATS = ['Reels', 'Carrossel', 'Post', 'Preguiçoso', 'Stories', 'Vídeo'];
 export const LINES = [
-  { n: 'Educativo', c: '#7FB3D5' }, { n: 'Autoridade', c: '#9BC59D' }, { n: 'Bastidores', c: '#E0457B' },
-  { n: 'Conexão', c: '#C9A0DC' }, { n: 'Vendas', c: '#E9B949' },
+  { n: 'Educativo', c: '#7FB3D5' }, { n: 'Autoridade', c: '#9BC59D' }, { n: 'Prova social', c: '#5FB3A1' },
+  { n: 'Bastidores', c: '#E0457B' }, { n: 'Conexão', c: '#C9A0DC' }, { n: 'Vendas', c: '#E9B949' },
 ];
 export const lineColor = n => (LINES.find(l => l.n === n) || { c: '#cbd5e1' }).c;
+// Regra única de atraso: o cliente tem 48 horas, contadas do envio para aprovação.
 export const H48 = 48 * 3600e3;
-export const isLate = c => c.col === 'aprovacao' && c.sentAt && Date.now() - c.sentAt > H48;
+export const isLate = (c, now = Date.now()) => c.col === 'aprovacao' && !!c.sentAt && now - c.sentAt > H48;
+export const dueAt = c => (c.col === 'aprovacao' && c.sentAt ? c.sentAt + H48 : null);
+/** Rodadas de ajuste: cada pedido de ajuste do cliente conta uma (mais as anteriores à união). */
+export const roundsOf = c => (c.roundBase || 0) + (c.history || []).filter(h => h.a === 'Pediu ajuste').length;
 
 const MES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const pad2 = n => String(n).padStart(2, '0');
@@ -45,6 +51,12 @@ export function sampleCards() {
     mk('mariana', 'Protetor solar: quanto passar no rosto', 'Reels', 1, 'aprovacao', 'Educativo', ['A regra dos dois dedos'], 'Demonstração com a regra dos dois dedos.', { sentAt: now - 30 * h }),
     mk('mariana', 'Melasma tem cura?', 'Carrossel', 5, 'aprovado', 'Autoridade', ['Melasma tem cura?', 'Mito: só aparece no verão', 'Verdade: tem controle'], 'Mitos e verdades sobre melasma.',
       { history: [{ a: 'Criou o card', role: 'Gestora', at: now - 96 * h }, { a: 'Aprovou', role: 'Cliente', at: now - 3 * h }] }),
-    mk('mariana', 'Pele oleosa: frase do dia', 'Preguiçoso', 3, 'publicado', 'Conexão', ['Pele oleosa também precisa de hidratante.'], 'Arte só com frase.'),
+    mk('mariana', 'Pele oleosa: frase do dia', 'Preguiçoso', 3, 'agendado', 'Conexão', ['Pele oleosa também precisa de hidratante.'], 'Arte só com frase.'),
+    mk('carlos', 'Direito em 30 segundos: aviso prévio', 'Reels', 1, 'agendado', 'Autoridade', ['Aviso prévio em 30 segundos'], 'Série das terças.',
+      { objective: 'Alcance', approvedBy: 'Renata', history: [{ a: 'Criou o card', role: 'Gestora', at: now - 120 * h }, { a: 'Aprovou', role: 'Cliente', at: now - 72 * h }] }),
+    mk('carlos', 'Como funciona um processo trabalhista, passo a passo', 'Carrossel', 12, 'ideias', 'Educativo', [], 'Do primeiro atendimento à sentença, sem prometer resultado.'),
+    mk('mariana', 'Rotina noturna da Dra. Mariana', 'Reels', 10, 'ideias', 'Bastidores', [], 'Gravar no consultório.'),
+    mk('aurora', 'Mesa posta de Ano Novo', 'Reels', 4, 'producao', 'Vendas', ['Mesa posta de Ano Novo'], 'Linha de mesa posta, foco em venda pelo direct.', { objective: 'Conversão' }),
+    mk('aurora', 'Antes e depois: varanda gourmet', 'Carrossel', 7, 'ideias', 'Prova social', [], 'Fotos do projeto da cliente (com autorização).', { objective: 'Engajamento' }),
   ];
 }

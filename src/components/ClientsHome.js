@@ -8,6 +8,7 @@ import AppHeader from './AppHeader';
 import ClientModal from './ClientModal';
 import { Avatar, ConfirmButton, Delta, Sparkline, btnAccent, btnGhost, btnPrimary, card } from './ui';
 import { STATUS, clientAlerts } from '@/lib/gestao';
+import { useCards } from './useCards';
 import { AlertChip, HealthDot, Segmented, StatusBadge, fmtMoney } from './gestao-ui';
 
 export default function ClientsHome() {
@@ -16,7 +17,8 @@ export default function ClientsHome() {
   const [modal, setModal] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
   const [view, setView] = useState('cartoes');
-  const attention = state.clients.map(c => ({ c, alerts: clientAlerts(c) })).filter(x => x.alerts.length || x.c.health === 'Risco');
+  const { cards } = useCards();
+  const attention = state.clients.map(c => ({ c, alerts: clientAlerts(c, cards || []) })).filter(x => x.alerts.length || x.c.health === 'Risco');
   const mrr = state.clients.filter(c => c.status === 'Ativo' || c.status === 'Em atenção' || c.status === 'Onboarding').reduce((s, c) => s + (c.commercial?.value || 0), 0);
   const hasSamples = state.clients.some(c => c.sample);
 
@@ -97,7 +99,7 @@ export default function ClientsHome() {
                     <div className="flex items-center justify-between px-1 pb-2"><StatusBadge status={st} /><span className="text-xs text-slate-500 tnum">{col.length}</span></div>
                     <div className="grid gap-2">
                       {col.map(c => {
-                        const al = clientAlerts(c);
+                        const al = clientAlerts(c, cards || []);
                         return (
                           <Link key={c.id} href={`${base}/cliente/${c.id}?aba=dados`} className="rounded-lg border border-slate-200 bg-white p-3 hover:border-slate-300 hover:shadow-sm transition">
                             <div className="flex items-center gap-2">

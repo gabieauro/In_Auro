@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { MESES_LONGOS, dateBR, todayISO } from '@/lib/format';
 import { HEALTH_DOT, STATUS_TONE } from '@/lib/gestao';
 import { btnGhost } from './ui';
+import { useDialog } from './useDialog';
 
 export const label = 'text-xs font-medium text-slate-600';
 export const fmtMoney = n => n == null || isNaN(n) ? '—' : n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
@@ -52,14 +53,14 @@ export function TextField({ id, value, onSave, placeholder, type = 'text', multi
 }
 
 export function Modal({ title, onClose, children, footer }) {
-  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const ref = useDialog(onClose);
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] overflow-y-auto" onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div className="gutter min-h-full flex items-start sm:items-center justify-center py-6">
-        <div className="w-full max-w-xl bg-white rounded-2xl shadow-xl border border-slate-200 fade-in" role="dialog" aria-modal="true" aria-label={title}>
+        <div ref={ref} tabIndex={-1} className="w-full max-w-xl bg-white rounded-2xl shadow-xl border border-slate-200 fade-in outline-none" role="dialog" aria-modal="true" aria-label={title}>
           <div className="px-6 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between gap-3">
             <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
-            <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl leading-none px-2" aria-label="Fechar">×</button>
+            <button type="button" onClick={onClose} className="text-slate-600 hover:text-slate-900 text-2xl leading-none w-11 h-11 -mr-3 grid place-items-center rounded-lg" aria-label="Fechar">×</button>
           </div>
           <div className="px-6 py-5 grid gap-4">{children}</div>
           {footer && <div className="px-6 py-4 border-t border-slate-100 flex flex-wrap justify-end gap-2">{footer}</div>}

@@ -1,5 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
+import { traduzErro } from '@/lib/erros';
+import { useDialog } from './useDialog';
 import { parseNum, todayISO } from '@/lib/format';
 import { btnGhost, btnPrimary } from './ui';
 
@@ -31,7 +33,7 @@ export default function ClientModal({ onClose, onSave, count }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
-  useEffect(() => { const k = e => e.key === 'Escape' && onClose(); window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k); }, [onClose]);
+  const ref = useDialog(onClose);
 
   const submit = async e => {
     e.preventDefault();
@@ -43,7 +45,7 @@ export default function ClientModal({ onClose, onSave, count }) {
     try {
       await onSave({ tone: count, photo: f.photo, name: f.name.trim(), niche: f.niche.trim() || 'Sem nicho definido', handle: f.handle.trim().replace(/^@/, '') || 'perfil', marcoZero, months: [], posts: [], status: 'Onboarding', health: 'Saudável' });
     } catch (err) {
-      setError(`Não foi possível cadastrar: ${err.message || err}`);
+      setError(`Não foi possível cadastrar: ${traduzErro(err)}`);
       setBusy(false);
     }
   };
@@ -51,10 +53,10 @@ export default function ClientModal({ onClose, onSave, count }) {
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] overflow-y-auto" onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div className="gutter min-h-full flex items-start sm:items-center justify-center py-6">
-        <form onSubmit={submit} className="w-full max-w-xl bg-white rounded-2xl shadow-xl border border-slate-200 fade-in" role="dialog" aria-modal="true" aria-labelledby="novo-cliente-titulo">
+        <form ref={ref} tabIndex={-1} onSubmit={submit} className="w-full max-w-xl bg-white rounded-2xl shadow-xl border border-slate-200 fade-in outline-none" role="dialog" aria-modal="true" aria-labelledby="novo-cliente-titulo">
           <div className="px-6 pt-5 pb-4 border-b border-slate-100 flex items-center justify-between gap-3">
             <h2 id="novo-cliente-titulo" className="text-lg font-semibold text-slate-900">Novo cliente</h2>
-            <button type="button" onClick={onClose} className="text-slate-400 hover:text-slate-700 text-xl leading-none px-2" aria-label="Fechar">×</button>
+            <button type="button" onClick={onClose} className="text-slate-600 hover:text-slate-900 text-2xl leading-none w-11 h-11 -mr-3 grid place-items-center rounded-lg" aria-label="Fechar">×</button>
           </div>
           <div className="px-6 py-5 grid gap-5">
             <div className="flex items-center gap-4">

@@ -1,8 +1,9 @@
 'use client';
+import { traduzErro } from '@/lib/erros';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { FORMATOS_GER, FUNIS, POSQ, textoParaCard } from '@/lib/gerador';
+import { FORMATOS_GER, FUNIS, POSQ, profissoesDe, textoParaCard } from '@/lib/gerador';
 import { LINES, sampleCards, ymd } from '@/lib/quadro';
 import AppHeader from './AppHeader';
 import { useItems, useWorkspace } from './workspace';
@@ -61,15 +62,15 @@ export default function Conteudo() {
     if (!ans.a1 || !ans.a2 || !ans.a3) return setErr('Responda pelo menos as 3 primeiras perguntas.');
     setBusy('resumo'); setErr('');
     try { const r = await gerar({ tipo: 'resumo', ans }, mode); setLeft(r.restantes ?? null); updateClient(cl.id, c => { c.pos = { ...ans, resumo: r.text, at: Date.now() }; }); setEditPos(false); setDraft({}); }
-    catch (e) { setErr(e.message); }
+    catch (e) { setErr(traduzErro(e)); }
     setBusy('');
   };
   const doGerar = async () => {
     if (!g.tema.trim()) return setErr('Escreva o tema do conteúdo.');
     setBusy('gerar'); setErr(''); setOut('');
     const recent = cards.filter(c => c.client === cl.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 15).map(c => c.title);
-    try { const r = await gerar({ tipo: 'conteudo', pos, funil: g.funil, formato: g.formato, tema: g.tema, line: g.line, recent }, mode); setOut(r.text); setLeft(r.restantes ?? null); if (r.truncated) setErr('O texto ficou longo e foi cortado no fim.'); }
-    catch (e) { setErr(e.message); }
+    try { const r = await gerar({ tipo: 'conteudo', pos, funil: g.funil, formato: g.formato, tema: g.tema, line: g.line, recent, nicho: cl.niche || '' }, mode); setOut(r.text); setLeft(r.restantes ?? null); if (r.truncated) setErr('O texto ficou longo e foi cortado no fim.'); }
+    catch (e) { setErr(traduzErro(e)); }
     setBusy('');
   };
   const enviar = () => {
@@ -84,7 +85,7 @@ export default function Conteudo() {
       <AppHeader />
       <main className="gutter max-w-[880px] mx-auto py-8 grid gap-5">
         <div>
-          <p className="text-xs font-semibold text-[#E0457B] eyebrow">Conteúdo</p>
+          <p className="text-xs font-semibold text-[#B82E62] eyebrow">Conteúdo</p>
           <h1 className="font-display font-extrabold text-4xl tracking-tight mt-1">Gerador de roteiros</h1>
           <p className="text-sm text-slate-500 mt-1">Reels, carrosséis e posts preguiçosos por funil, no posicionamento de cada cliente. O conteúdo vai direto para o quadro de aprovação.</p>
           <p className="text-sm text-slate-600 mt-2">As respostas e o tema são enviados à IA para gerar o texto. Não coloque dados de pacientes, de processos ou outras informações sensíveis.</p>
@@ -128,6 +129,7 @@ export default function Conteudo() {
               <label className="grid gap-1.5 text-sm font-semibold">Linha editorial<select className="text-input" value={g.line} onChange={e => set('line', e.target.value)}><option value="">Sem linha</option>{LINES.map(l => <option key={l.n}>{l.n}</option>)}</select></label>
               <label className="grid gap-1.5 text-sm font-semibold">Data prevista<input type="date" className="text-input" value={g.date} onChange={e => set('date', e.target.value)} /></label>
             </div>
+            {profissoesDe(cl.niche, pos.a1, pos.a3, pos.resumo).map(p => <p key={p.key} className="text-xs text-slate-600 rounded-lg bg-white/70 border border-slate-200 px-3 py-2">⚖️ {p.nome}: o conteúdo segue as regras de publicidade ({p.norma}). Mesmo assim, revise antes de publicar.</p>)}
             <div><button type="button" className={pinkBtn + ' !py-3 text-[17px]'} disabled={!!busy} onClick={doGerar}>{busy === 'gerar' ? 'Criando… (20 s a 1 min)' : 'Criar conteúdo'}</button></div>
           </Step>
         </>}

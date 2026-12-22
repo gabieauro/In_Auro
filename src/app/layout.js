@@ -3,6 +3,7 @@ import './globals.css';
 import { site } from '@/site.config';
 
 export const metadata = {
+  metadataBase: new URL(site.url),
   title: { default: `${site.name} | Agência e painel de social media`, template: `%s | ${site.name}` },
   description: site.description,
   openGraph: { title: site.name, description: site.description, locale: 'pt_BR', type: 'website' },

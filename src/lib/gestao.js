@@ -2,6 +2,7 @@
 // produção de conteúdos, demandas e histórico. Tudo fica dentro dos dados do
 // cliente, ao lado do Marco Zero e dos meses.
 import { todayISO, uid } from './format';
+import { LINES, isLate } from './quadro';
 
 export const STATUS = ['Proposta enviada', 'Onboarding', 'Ativo', 'Em atenção', 'Pausado', 'Encerrado'];
 export const STATUS_TONE = {
@@ -21,7 +22,7 @@ export const PAGAMENTOS = ['Pix', 'Boleto', 'Cartão', 'Transferência'];
 export const FIDELIDADES = ['Sem fidelidade', '3 meses', '6 meses', '12 meses'];
 
 // Produção de conteúdos
-export const CONTENT_STATUS = ['Ideia', 'Em produção', 'Em aprovação', 'Ajustes', 'Aprovado', 'Agendado', 'Publicado'];
+export { CONTENT_STATUS } from './cards';
 export const CONTENT_STATUS_TONE = {
   'Ideia': 'bg-slate-100 text-slate-600',
   'Em produção': 'bg-sky-50 text-sky-700',
@@ -31,12 +32,10 @@ export const CONTENT_STATUS_TONE = {
   'Agendado': 'bg-indigo-50 text-indigo-700',
   'Publicado': 'bg-slate-800 text-white',
 };
-export const CONTENT_FORMATS = ['Reels', 'Carrossel', 'Foto', 'Stories', 'Vídeo'];
-export const PILARES = ['Autoridade', 'Prova social', 'Bastidores', 'Relacionamento', 'Oferta'];
-export const PILAR_DOT = {
-  'Autoridade': 'bg-indigo-500', 'Prova social': 'bg-emerald-500', 'Bastidores': 'bg-amber-500',
-  'Relacionamento': 'bg-pink-400', 'Oferta': 'bg-rose-600',
-};
+// Mesmos formatos e linhas editoriais do quadro de Aprovação (lista única de conteúdos).
+export { FORMATS as CONTENT_FORMATS } from './quadro';
+export const PILARES = LINES.map(l => l.n);
+export const lineDot = n => LINES.find(l => l.n === n)?.c || '#cbd5e1';
 
 // Demandas
 export const DEMAND_TYPES = ['Conteúdo extra', 'Ajuste', 'Arte avulsa', 'Campanha', 'Suporte', 'Dúvida'];
@@ -82,12 +81,11 @@ export const daysBetween = (fromISO, toISO) => Math.round((new Date(toISO + 'T12
 export const addDays = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 
 export const isOpenDemand = d => d.status !== 'Concluída' && d.status !== 'Recusada';
-export const isWaitingApproval = p => p.status === 'Em aprovação';
-export const isLateApproval = (p, today = todayISO()) => isWaitingApproval(p) && p.approvalDue && p.approvalDue < today;
 export const lastContact = c => (c.history || []).reduce((max, h) => (h.date > max ? h.date : max), '');
 
-/** Os alertas da ficha, na ordem de urgência (como a fórmula "Alerta" do kit). */
-export function clientAlerts(c, today = todayISO()) {
+/** Os alertas da ficha, na ordem de urgência (como a fórmula "Alerta" do kit).
+ *  `cards` são os cards de conteúdo (todos ou só deste cliente). */
+export function clientAlerts(c, cards = [], today = todayISO()) {
   const out = [];
   if (c.status === 'Encerrado' || c.status === 'Proposta enviada') return out;
   const end = c.commercial?.end;
@@ -96,8 +94,9 @@ export function clientAlerts(c, today = todayISO()) {
     if (left < 0) out.push({ key: 'vencido', tone: 'rose', text: `Contrato venceu há ${-left} dia${left === -1 ? '' : 's'}` });
     else if (left <= 30) out.push({ key: 'renova', tone: 'amber', text: left === 0 ? 'Contrato termina hoje' : `Renovação em ${left} dia${left === 1 ? '' : 's'}` });
   }
-  const late = c.pipeline.filter(p => isLateApproval(p, today)).length;
-  const waiting = c.pipeline.filter(isWaitingApproval).length;
+  const mine = (cards || []).filter(k => k.client === c.id);
+  const late = mine.filter(k => isLate(k)).length;
+  const waiting = mine.filter(k => k.col === 'aprovacao').length;
   if (late) out.push({ key: 'aprovacao-atrasada', tone: 'rose', text: `${late} aprovação${late > 1 ? 'ões' : ''} atrasada${late > 1 ? 's' : ''}` });
   else if (waiting) out.push({ key: 'aprovacao', tone: 'amber', text: `${waiting} conteúdo${waiting > 1 ? 's' : ''} aguardando aprovação` });
   const open = c.demands.filter(isOpenDemand);
@@ -115,22 +114,10 @@ export function clientAlerts(c, today = todayISO()) {
   return out;
 }
 
-// O formato e o objetivo do conteúdo produzido viram o post do relatório.
-const REPORT_FORMATS = ['Reels', 'Carrossel', 'Foto'];
-
-/** Ao publicar, o conteúdo entra na aba Conteúdos do relatório (uma vez só). */
-export function syncPublished(c, item) {
-  if (item.status !== 'Publicado' || !REPORT_FORMATS.includes(item.format)) return;
-  if (c.posts.some(p => p.pipelineId === item.id)) return;
-  c.posts.push({
-    id: uid(), pipelineId: item.id, date: item.date || todayISO(), title: item.title, format: item.format,
-    classification: item.objective || 'Alcance', reach: null, notes: '',
-  });
-}
-
+// Pauta nova na aba Produção (vira um card ao salvar).
 export const newContent = (over = {}) => ({
-  id: uid(), title: '', date: todayISO(), format: 'Reels', pillar: 'Autoridade', objective: 'Alcance', status: 'Ideia',
-  caption: '', link: '', approvalDue: '', round: 0, clientNotes: '', approvedBy: '', approvedAt: '', ...over,
+  id: '', title: '', date: todayISO(), format: 'Reels', pillar: 'Autoridade', objective: 'Alcance', status: 'Ideia',
+  caption: '', link: '', approvalDue: '', round: 0, approvedBy: '', approvedAt: '', ...over,
 });
 
 export const newDemand = (over = {}) => ({
@@ -148,14 +135,6 @@ export function sampleGestao(key, today = todayISO()) {
   if (key === 'carlos') return {
     status: 'Ativo', health: 'Saudável',
     commercial: { ...emptyCommercial(), plan: 'Profissional', scope: '12 posts + 4 reels + stories 5x/semana', value: 2400, dueDay: 5, payment: 'Pix', start: '2026-07-01', end: d(21), loyalty: '6 meses', contact: 'Dr. Carlos Cezar', approver: 'Renata (secretária)', whatsapp: '(11) 99999-0000', email: 'contato@exemplo.com' },
-    pipeline: [
-      newContent({ title: 'Direito em 30 segundos: aviso prévio', date: d(1), format: 'Reels', pillar: 'Autoridade', objective: 'Alcance', status: 'Agendado', approvedBy: 'Renata', approvedAt: d(-3) }),
-      newContent({ title: '13º salário: até quando a empresa pode pagar', date: d(3), format: 'Carrossel', pillar: 'Autoridade', objective: 'Autoridade', status: 'Em aprovação', approvalDue: d(-1) }),
-      newContent({ title: 'Depoimento: cliente que recebeu as verbas', date: d(5), format: 'Foto', pillar: 'Prova social', objective: 'Conversão', status: 'Em aprovação', approvalDue: d(2) }),
-      newContent({ title: 'Bastidores: um dia no escritório', date: d(8), format: 'Reels', pillar: 'Bastidores', objective: 'Engajamento', status: 'Em produção' }),
-      newContent({ title: 'Caixinha de perguntas: férias', date: d(9), format: 'Stories', pillar: 'Relacionamento', objective: 'Engajamento', status: 'Ideia' }),
-      newContent({ title: 'Consulta inicial: como agendar', date: d(12), format: 'Carrossel', pillar: 'Oferta', objective: 'Conversão', status: 'Ideia' }),
-    ],
     demands: [
       newDemand({ title: 'Post sobre o recesso de fim de ano', type: 'Conteúdo extra', priority: 'Alta', status: 'Em execução', receivedAt: d(-2), due: d(2) }),
       newDemand({ title: 'Trocar foto de perfil', type: 'Suporte', priority: 'Baixa', status: 'Aguardando cliente', receivedAt: d(-6), notes: 'Aguardando a foto nova do ensaio.' }),
@@ -169,11 +148,6 @@ export function sampleGestao(key, today = todayISO()) {
   if (key === 'mariana') return {
     status: 'Em atenção', health: 'Atenção',
     commercial: { ...emptyCommercial(), plan: 'Essencial', scope: '8 posts + 2 reels + stories 3x/semana', value: 1500, dueDay: 10, payment: 'Boleto', start: '2026-08-01', end: '2027-02-01', loyalty: '6 meses', contact: 'Dra. Mariana Lopes', approver: 'Dra. Mariana Lopes' },
-    pipeline: [
-      newContent({ title: 'Protetor solar no verão: quantas vezes reaplicar', date: d(2), format: 'Reels', pillar: 'Autoridade', objective: 'Alcance', status: 'Em aprovação', approvalDue: d(-3) }),
-      newContent({ title: 'Mitos e verdades: ácidos no verão', date: d(6), format: 'Carrossel', pillar: 'Autoridade', objective: 'Autoridade', status: 'Ajustes', round: 1, clientNotes: 'Trocar a foto da capa.' }),
-      newContent({ title: 'Rotina noturna da Dra. Mariana', date: d(10), format: 'Reels', pillar: 'Bastidores', objective: 'Crescimento', status: 'Ideia' }),
-    ],
     demands: [
       newDemand({ title: 'Campanha de limpeza de pele em janeiro', type: 'Campanha', priority: 'Urgente', status: 'Recebida', receivedAt: d(-1), due: d(1) }),
     ],
@@ -184,10 +158,6 @@ export function sampleGestao(key, today = todayISO()) {
   if (key === 'aurora') return {
     status: 'Onboarding', health: 'Saudável',
     commercial: { ...emptyCommercial(), plan: 'Completo', scope: '16 posts + 8 reels + stories diários', value: 3200, dueDay: 1, payment: 'Pix', start: d(-5), end: addDays(d(-5), 365), loyalty: '12 meses', contact: 'Helena (sócia)', approver: 'Helena (sócia)' },
-    pipeline: [
-      newContent({ title: 'Mesa posta de Ano Novo', date: d(4), format: 'Reels', pillar: 'Oferta', objective: 'Conversão', status: 'Em produção' }),
-      newContent({ title: 'Antes e depois: varanda gourmet', date: d(7), format: 'Carrossel', pillar: 'Prova social', objective: 'Engajamento', status: 'Ideia' }),
-    ],
     demands: [],
     history: [
       newHistory({ date: d(-3), subject: 'Reunião de kickoff', type: 'Alinhamento', channel: 'Reunião', summary: 'Objetivo: vender mais pelo direct. Produto foco: linha de mesa posta.', decision: 'Primeiro calendário até sexta.' }),
@@ -196,16 +166,3 @@ export function sampleGestao(key, today = todayISO()) {
   return {};
 }
 
-/** Muda um conteúdo e aplica as regras do fluxo de aprovação. */
-export function applyContentChange(c, id, patch, today = todayISO()) {
-  const item = c.pipeline.find(p => p.id === id);
-  if (!item) return;
-  const before = item.status;
-  Object.assign(item, patch);
-  if (item.status !== before) {
-    if (item.status === 'Em aprovação' && !item.approvalDue) item.approvalDue = addDays(today, 2);
-    if (item.status === 'Ajustes' && before === 'Em aprovação') item.round = (item.round || 0) + 1;
-    if (item.status === 'Aprovado' && !item.approvedAt) item.approvedAt = today;
-  }
-  syncPublished(c, item);
-}

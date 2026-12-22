@@ -1,11 +1,12 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { newId, parseNum } from '@/lib/format';
-import { STATUS, br, calc, f0, f1, insights, msgs, pct, regra, samplePerfis } from '@/lib/prospeccao';
+import { OPT_OUT, STATUS, br, calc, f0, f1, insights, msgs, optOut, pct, regra, sameHandle, samplePerfis } from '@/lib/prospeccao';
 import AppHeader from './AppHeader';
 import { useItems } from './workspace';
 import { CenterMessage, ConfirmButton, btnAccent, btnGhost, btnPrimary, card } from './ui';
 import { useMe } from './me';
+import { useDialog } from './useDialog';
 
 const ini = n => String(n || '?').replace(/\(exemplo\)/, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
@@ -42,7 +43,7 @@ export default function Prospeccao() {
       </AppHeader>
       <main className="gutter max-w-6xl mx-auto py-8">
         <div className="mb-6">
-          <p className="text-xs font-semibold text-[#E0457B] eyebrow">Prospecção</p>
+          <p className="text-xs font-semibold text-[#B82E62] eyebrow">Prospecção</p>
           <h1 className="text-2xl font-semibold text-slate-900 tracking-tight mt-1">Análise de perfis</h1>
           <p className="text-sm text-slate-500 mt-1">Coloque os números dos últimos Reels de um perfil e receba o diagnóstico e a mensagem de abordagem pronta para WhatsApp, direct e e-mail.</p>
         </div>
@@ -79,13 +80,13 @@ export default function Prospeccao() {
         </div>
       </main>
       {dialog === 'me' && <MeDialog me={me} onSave={v => { setMe(v); setDialog(null); }} onClose={() => setDialog(null)} />}
-      {dialog === 'imp' && <ImportDialog items={items} onImport={list => { list.forEach(x => save({ ...x, id: x.id && /^[0-9a-f-]{36}$/.test(x.id) ? x.id : newId(), reels: Array.isArray(x.reels) ? x.reels : [], checks: x.checks || {}, status: x.status || 'A abordar' })); setDialog(null); }} onClose={() => setDialog(null)} />}
+      {dialog === 'imp' && <ImportDialog items={items} onImport={list => { list.filter(x => !items.some(o => o.status === OPT_OUT && sameHandle(o.handle, x.handle))).forEach(x => save({ ...x, id: x.id && /^[0-9a-f-]{36}$/.test(x.id) ? x.id : newId(), reels: Array.isArray(x.reels) ? x.reels : [], checks: x.checks || {}, status: x.status || 'A abordar' })); setDialog(null); }} onClose={() => setDialog(null)} />}
     </div>
   );
 }
 
 function StatusChip({ s }) {
-  const tone = s === 'Fechou' ? 'bg-emerald-50 text-emerald-700' : s === 'Sem interesse' ? 'bg-slate-100 text-slate-500' : 'bg-[#EED4DC] text-[#171717]';
+  const tone = s === 'Fechou' ? 'bg-emerald-50 text-emerald-700' : (s === 'Sem interesse' || s === OPT_OUT) ? 'bg-slate-100 text-slate-600' : 'bg-[#EED4DC] text-[#171717]';
   return <span className={`inline-block mt-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${tone}`}>{s || 'A abordar'}</span>;
 }
 
@@ -117,7 +118,7 @@ function Ficha({ p, me, save, onEdit, onDelete }) {
             {p.bio && <p className="text-sm text-slate-500 whitespace-pre-line mt-2">{p.bio}</p>}
           </div>
           <label className="grid gap-1 text-xs text-slate-500 min-w-[170px]">Status
-            <select className="text-input" value={p.status} onChange={e => save({ ...p, status: e.target.value })}>
+            <select className="text-input" value={p.status} onChange={e => save(e.target.value === OPT_OUT ? optOut(p) : { ...p, status: e.target.value })}>
               {STATUS.map(s => <option key={s}>{s}</option>)}
             </select>
           </label>
@@ -166,6 +167,12 @@ function Ficha({ p, me, save, onEdit, onDelete }) {
         </section>
       </div>
 
+      {p.status === OPT_OUT ? (
+        <section className={card + ' p-5'} role="status">
+          <h3 className="font-semibold">Este contato pediu para não receber mensagens</h3>
+          <p className="text-sm text-slate-600 mt-1">O WhatsApp, o e-mail e as mensagens salvas foram apagados{p.optOutAt ? ` em ${br(p.optOutAt)}` : ''}. O perfil fica aqui só para você não chamar de novo; se importar a mesma conta outra vez, ela é ignorada. Se preferir, exclua o perfil de vez.</p>
+        </section>
+      ) : (
       <section className={card + ' p-5'}>
         <div className="flex flex-wrap justify-between gap-3 items-end mb-3">
           <div>
@@ -191,7 +198,9 @@ function Ficha({ p, me, save, onEdit, onDelete }) {
         </div>
         {tab === 'email' && p.contatoEmail && <p className="text-xs text-slate-500 mt-2">E-mail do contato: {p.contatoEmail}</p>}
         {rg && <p className="text-xs text-slate-500 mt-2">{rg.nota}</p>}
+        <p className="text-xs text-slate-500 mt-2">Se a pessoa responder que não quer receber, mude o status para “{OPT_OUT}”: o contato é apagado e ela não recebe mais nada.</p>
       </section>
+      )}
     </div>
   );
 }
@@ -254,10 +263,11 @@ function EditPerfil({ p, onDone }) {
 }
 
 function Modal({ title, children, onClose }) {
+  const ref = useDialog(onClose);
   return (
     <div className="fixed inset-0 z-40 bg-slate-900/50 grid place-items-center p-4" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-xl w-full max-w-lg p-5 grid gap-3">
-        <div className="flex justify-between items-start"><h2 className="font-semibold">{title}</h2><button type="button" className="text-slate-400 text-xl leading-none" onClick={onClose} aria-label="Fechar">×</button></div>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-xl w-full max-w-lg p-5 grid gap-3 outline-none max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-start"><h2 className="font-semibold">{title}</h2><button type="button" className="text-slate-600 hover:text-slate-900 text-2xl leading-none w-11 h-11 -mr-3 -mt-3 grid place-items-center rounded-lg" onClick={onClose} aria-label="Fechar">×</button></div>
         {children}
       </div>
     </div>

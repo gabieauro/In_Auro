@@ -1,9 +1,10 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { newId } from '@/lib/format';
-import { COLS, FORMATS, LINES, colName, isLate, sampleCards, ymd } from '@/lib/quadro';
+import { COLS, FORMATS, LINES, colName, isLate, ymd } from '@/lib/quadro';
 import AppHeader from './AppHeader';
-import { useItems, useWorkspace } from './workspace';
+import { useWorkspace } from './workspace';
+import { useCards } from './useCards';
 import { shareValid } from '@/lib/store';
 import { CenterMessage, btnAccent, btnGhost } from './ui';
 import { Board, Calendar, CardBody, Sheet, pinkBtn } from './quadro-ui';
@@ -17,7 +18,8 @@ export const logTo = (c, a, note) => ({ ...c, history: [...(c.history || []), { 
 
 export default function Aprovacao() {
   const { state, mode } = useWorkspace();
-  const { items: cards, save, remove, error } = useItems('card', sampleCards);
+  const { cards, saveCard, remove, error, notice, clearNotice } = useCards();
+  const save = c => saveCard(c, (cards || []).find(x => x.id === c.id));
   const [view, setView] = useState('board');
   const [f, setF] = useState({ client: '', format: '', month: '' });
   const [open, setOpen] = useState(null);
@@ -44,17 +46,18 @@ export default function Aprovacao() {
       <main className="gutter max-w-[1400px] mx-auto py-8">
         <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end mb-5">
           <div>
-            <p className="text-xs font-semibold text-[#E0457B] eyebrow">Aprovação de conteúdo</p>
+            <p className="text-xs font-semibold text-[#B82E62] eyebrow">Aprovação de conteúdo</p>
             <h1 className="font-display font-extrabold text-4xl tracking-tight mt-1">Todos os clientes</h1>
             <p className="text-sm text-slate-500 mt-1">{clients.length} clientes · {cards.length} conteúdos. O cliente aprova pelo mesmo link do relatório.</p>
           </div>
           <button type="button" onClick={() => { const t = Date.now(); setSeen(t); try { localStorage.setItem(SEEN, String(t)); } catch (e) {} }}
             className="bg-[#EED4DC] rounded-2xl px-4 py-3 flex items-center gap-3 text-left" title="Marcar respostas como vistas">
-            <b className={`font-display font-extrabold text-4xl leading-none ${novas ? 'text-[#E0457B]' : ''}`}>{novas}</b>
+            <b className={`font-display font-extrabold text-4xl leading-none ${novas ? 'text-[#B82E62]' : ''}`}>{novas}</b>
             <span className="font-semibold leading-tight text-sm max-w-[16em]">{novas === 1 ? 'resposta nova de cliente' : 'respostas novas de clientes'} · {esperando} esperando{atrasados ? `, ${atrasados} há mais de 48h` : ''}</span>
           </button>
         </div>
         {error && <p className="mb-3 text-sm text-rose-600">{error}</p>}
+        {notice && <p role="status" className="mb-3 text-sm text-amber-800 bg-amber-50 rounded-lg px-3 py-2 flex justify-between gap-3">{notice}<button type="button" onClick={clearNotice} aria-label="Fechar aviso">✕</button></p>}
         {mode === 'cloud' && !clients.length && <p className="mb-4 text-sm bg-white rounded-xl p-3">Cadastre um cliente em <b>Performance</b> primeiro: o quadro usa os mesmos clientes.</p>}
         <div className="flex flex-wrap gap-2.5 items-center pb-4">
           <div className="flex bg-[#EFE8DC] rounded-xl p-1" role="group" aria-label="Visão">

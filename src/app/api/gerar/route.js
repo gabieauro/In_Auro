@@ -8,8 +8,7 @@ export const maxDuration = 120;
 
 const MAX = 4000;
 const SEM_CONTA = 'Entre na sua conta para usar o gerador. Na demonstração ele fica desligado.';
-// Gerações por pessoa por dia (horário de Brasília). Mude com a variável GERADOR_LIMITE_DIA.
-const LIMITE_DIA = Math.max(1, parseInt(process.env.GERADOR_LIMITE_DIA, 10) || 20);
+// A cota de gerações é por mês e depende do plano da conta (função plan_limits no banco).
 const clip = (v, n = MAX) => String(v ?? '').slice(0, n);
 
 export async function POST(req) {
@@ -48,7 +47,7 @@ export async function POST(req) {
     const tema = clip(body.tema, 1000).trim();
     if (!pos.resumo || !funil || !formato || !tema) return Response.json({ error: 'Faltam informações para gerar.' }, { status: 400 });
     const recent = Array.isArray(body.recent) ? body.recent.slice(0, 15).map(t => clip(t, 120)) : [];
-    prompt = promptConteudo({ pos, funil, formato, tema, line: clip(body.line, 60), recent });
+    prompt = promptConteudo({ pos, funil, formato, tema, line: clip(body.line, 60), recent, nicho: clip(body.nicho, 120) });
   } else {
     return Response.json({ error: 'Pedido inválido.' }, { status: 400 });
   }
@@ -56,12 +55,12 @@ export async function POST(req) {
   // Conta a geração antes de chamar a IA. Se a cota não puder ser conferida, não gera.
   let restantes = null;
   if (db) {
-    const { data: left, error } = await db.rpc('use_generation', { p_limit: LIMITE_DIA });
+    const { data: left, error } = await db.rpc('use_generation_plan');
     if (error) {
       console.error('gerar: cota', error.code, error.message);
       return Response.json({ error: 'O gerador está em manutenção. Tente de novo mais tarde.' }, { status: 503 });
     }
-    if (left < 0) return Response.json({ error: `Você chegou ao limite de ${LIMITE_DIA} gerações de hoje. Amanhã o limite volta.` }, { status: 429 });
+    if (left < 0) return Response.json({ error: 'Você usou todas as gerações deste mês no seu plano. A cota volta no dia 1º, ou veja Meu plano para aumentar.' }, { status: 429 });
     restantes = left;
   }
 

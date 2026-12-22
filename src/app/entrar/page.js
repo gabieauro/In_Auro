@@ -5,12 +5,8 @@ import { useRouter } from 'next/navigation';
 import { cloudEnabled, supabase } from '@/lib/supabase';
 import { Logo, btnGhost, btnPrimary } from '@/components/ui';
 
-const ERROS = {
-  'Invalid login credentials': 'E-mail ou senha incorretos.',
-  'Email not confirmed': 'Confirme seu e-mail pelo link que enviamos antes de entrar.',
-  'User already registered': 'Já existe uma conta com este e-mail. Use "Entrar".',
-};
-const traduz = msg => ERROS[msg] || msg;
+import { traduzErro } from '@/lib/erros';
+import { RECOVERY_KEY } from '@/lib/supabase';
 
 export default function EntrarPage() {
   const router = useRouter();
@@ -21,10 +17,16 @@ export default function EntrarPage() {
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('criar')) setView('criar');
+    const q = new URLSearchParams(window.location.search);
+    if (q.get('criar')) setView('criar');
     if (!cloudEnabled) return;
-    supabase.auth.getSession().then(({ data }) => { if (data.session && !window.location.hash.includes('type=recovery')) router.replace('/app'); });
-    const { data } = supabase.auth.onAuthStateChange(event => { if (event === 'PASSWORD_RECOVERY') setView('nova-senha'); });
+    // Quem abriu o link de "esqueci a senha" precisa criar a senha nova antes de entrar.
+    const recovering = () => window.location.hash.includes('type=recovery') || q.get('nova-senha') || localStorage.getItem(RECOVERY_KEY);
+    if (recovering()) setView('nova-senha');
+    supabase.auth.getSession().then(({ data }) => { if (data.session && !recovering()) router.replace('/app'); });
+    const { data } = supabase.auth.onAuthStateChange(event => {
+      if (event === 'PASSWORD_RECOVERY') { localStorage.setItem(RECOVERY_KEY, '1'); setView('nova-senha'); }
+    });
     return () => data.subscription.unsubscribe();
   }, [router]);
 
@@ -61,10 +63,11 @@ export default function EntrarPage() {
         if (form.password.length < 8) throw new Error('Use uma senha com pelo menos 8 caracteres.');
         const { error } = await supabase.auth.updateUser({ password: form.password });
         if (error) throw error;
+        localStorage.removeItem(RECOVERY_KEY);
         router.replace('/app');
       }
     } catch (err) {
-      setMsg({ tipo: 'erro', texto: traduz(err.message || String(err)) });
+      setMsg({ tipo: 'erro', texto: traduzErro(err) });
     }
     setBusy(false);
   };

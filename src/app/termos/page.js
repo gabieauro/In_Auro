@@ -1,5 +1,5 @@
 import { site } from '@/site.config';
-import { Contato, H2, LegalPage } from '@/components/Legal';
+import { Contato, Empresa, H2, LegalPage } from '@/components/Legal';
 
 export const metadata = { title: 'Termos de uso', description: `Regras de uso do site e do painel da ${site.name}.` };
 
@@ -7,7 +7,7 @@ export const metadata = { title: 'Termos de uso', description: `Regras de uso do
 export default function Page() {
   return (
     <LegalPage title="Termos de uso">
-      <p>Estes termos valem para quem cria uma conta no painel da {site.name}. Ao criar a conta, você concorda com eles e com a <a href="/privacidade" className="underline">Política de privacidade</a>.</p>
+      <p>Estes termos valem para quem cria uma conta no painel da {site.name}. Ao criar a conta, você concorda com eles e com a <a href="/privacidade" className="underline">Política de privacidade</a>. Prestadora do serviço: <Empresa />.</p>
 
       <H2>1. O serviço</H2>
       <p>O painel reúne quatro ferramentas para gestoras de social media: Performance (relatórios), Prospecção (análise de perfis e mensagens de abordagem), Aprovação (quadro e calendário com o cliente) e Conteúdo (gerador de roteiros com inteligência artificial). Os recursos de cada plano estão descritos no site.</p>
@@ -33,10 +33,10 @@ export default function Page() {
 
       <H2>5. Conteúdo gerado por IA e regras das profissões</H2>
       <p>O gerador cria sugestões de roteiros com inteligência artificial. As sugestões podem conter erros e precisam ser revisadas antes da publicação. A publicação é decisão sua e do seu cliente.</p>
-      <p>Clientes de profissões regulamentadas têm regras próprias de publicidade, como a OAB para advogados, o CFM para médicos e o CFP para psicólogos. É responsabilidade de quem publica conferir se o conteúdo segue essas regras.</p>
+      <p>Clientes de profissões regulamentadas têm regras próprias de publicidade, como a OAB para advogados, o CFM para médicos e o CFP para psicólogos. O gerador inclui um resumo dessas regras quando reconhece a profissão do cliente, mas esse resumo não substitui as normas. É responsabilidade de quem publica conferir se o conteúdo segue essas regras.</p>
 
       <H2>6. Limites de uso</H2>
-      <p>O gerador tem um limite de gerações por conta por dia, mostrado no painel. Podemos ajustar os limites para manter o serviço estável. Se o limite mudar para pior no seu plano, avisamos antes.</p>
+      <p>O gerador tem uma cota de gerações por conta por mês, de acordo com o plano, mostrada em Meu plano. Cada plano também tem um limite de clientes. Podemos ajustar os limites para manter o serviço estável. Se o limite mudar para pior no seu plano, avisamos antes.</p>
 
       <H2>7. Dados dos seus clientes (operação de dados)</H2>
       <p>Para os dados que você coloca no painel sobre clientes e contatos, você é a controladora, e a {site.name} é a operadora (LGPD, arts. 37 a 40). Nós nos comprometemos a:</p>

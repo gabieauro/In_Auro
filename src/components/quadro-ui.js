@@ -1,8 +1,10 @@
 'use client';
 import { useState } from 'react';
+import { useDialog } from './useDialog';
+import { safeHref } from '@/lib/format';
 import { COLS, SLIDE_BG, colName, fdate, ftime, isLate, lineColor, pdate, slidesOf, ymd } from '@/lib/quadro';
 
-export const pinkBtn = 'inline-flex items-center justify-center rounded-xl bg-[#E0457B] hover:bg-[#c93a6b] text-white font-semibold px-4 py-2.5 transition-colors disabled:opacity-60';
+export const pinkBtn = 'inline-flex items-center justify-center rounded-xl bg-[#C2346A] hover:bg-[#A82A5B] text-white font-semibold px-4 py-2.5 transition-colors disabled:opacity-60';
 export const softBtn = 'inline-flex items-center justify-center rounded-xl bg-[#F6E7A1] hover:bg-[#f0dc80] text-[#171717] font-semibold px-4 py-2.5 transition-colors';
 
 export function Slide({ text, i, big }) {
@@ -31,7 +33,7 @@ export function CardTile({ c, clientName, onOpen, draggable, onDragStart, action
         <div className="flex flex-wrap gap-x-2.5 gap-y-1 text-xs text-slate-500">
           <span>{c.format}</span><span>{fdate(c.date)}</span>{c.funil && <span>{c.funil}</span>}{clientName && <span>{clientName}</span>}{n > 0 && <span>💬 {n}</span>}
         </div>
-        {late && <span className="text-xs font-bold text-[#E0457B]">Esperando há mais de 48h</span>}
+        {late && <span className="text-xs font-bold text-[#B82E62]">Esperando há mais de 48h</span>}
         {actions}
       </div>
     </article>
@@ -110,11 +112,11 @@ export function CardBody({ c, clientName, top, children, onComment, showHistory 
       <div>
         <div className="flex flex-wrap gap-2 items-center text-xs text-slate-500 mb-2"><LineTag line={c.line} /><span>{c.format}</span><span>Publicação: {fdate(c.date)}</span>{clientName && <span>{clientName}</span>}</div>
         <h2 className="font-display font-extrabold text-3xl leading-tight">{c.title}</h2>
-        <p className="text-sm text-slate-500 mt-1">Etapa: <b>{colName(c.col)}</b>{isLate(c) && <span className="text-[#E0457B] font-bold"> · esperando há mais de 48h</span>}</p>
+        <p className="text-sm text-slate-500 mt-1">Etapa: <b>{colName(c.col)}</b>{isLate(c) && <span className="text-[#B82E62] font-bold"> · esperando há mais de 48h</span>}</p>
       </div>
       {top}
       {s.length > 0 && <div className="grid grid-flow-col auto-cols-[min(80%,320px)] gap-3 overflow-x-auto snap-x">{s.map((t, i) => <div key={i} className="snap-start rounded-2xl overflow-hidden"><Slide text={t} i={i} big /></div>)}</div>}
-      {c.link && <a href={c.link} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline break-all">Ver a arte / vídeo final ↗</a>}
+      {safeHref(c.link) && <a href={safeHref(c.link)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline break-all">Ver a arte / vídeo final ↗</a>}
       {c.copy && <div><h3 className="font-display font-extrabold text-lg mb-2">Roteiro e legenda</h3><div className="bg-white rounded-2xl p-4 whitespace-pre-wrap leading-relaxed text-[15px]">{c.copy}</div></div>}
       <div className="grid gap-2.5">
         <h3 className="font-display font-extrabold text-lg">Comentários</h3>
@@ -136,10 +138,11 @@ export function CardBody({ c, clientName, top, children, onComment, showHistory 
 }
 
 export function Sheet({ onClose, children, label }) {
+  const ref = useDialog(onClose);
   return (
     <div className="fixed inset-0 z-40 bg-[#171717]/50 grid sm:place-items-center sm:p-4" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={label} className="bg-[#FAF6EF] sm:rounded-3xl w-full sm:max-w-3xl max-h-full overflow-y-auto p-5 sm:p-8 relative">
-        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute top-4 right-4 w-10 h-10 rounded-xl bg-[#EFE8DC] text-2xl leading-none">×</button>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={label} className="outline-none bg-[#FAF6EF] sm:rounded-3xl w-full sm:max-w-3xl max-h-full overflow-y-auto p-5 sm:p-8 relative">
+        <button type="button" onClick={onClose} aria-label="Fechar" className="absolute top-4 right-4 w-11 h-11 rounded-xl bg-[#EFE8DC] text-2xl leading-none text-[#171717]">×</button>
         {children}
       </div>
     </div>

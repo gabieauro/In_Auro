@@ -48,9 +48,14 @@ drop policy if exists "gestora vê só os próprios clientes" on public.clients;
 create policy "gestora vê só os próprios clientes" on public.clients
   for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
 
+-- Versão da linha (rev): sobe a cada gravação. O painel só grava se ainda tiver a
+-- versão mais nova; se outra aba, aparelho ou o cliente (pelo link) gravou antes,
+-- o painel junta as duas versões em vez de apagar a do outro.
+alter table public.clients add column if not exists rev bigint not null default 0;
+
 create or replace function public.touch_updated_at()
 returns trigger language plpgsql as $$
-begin new.updated_at = now(); return new; end $$;
+begin new.updated_at = now(); new.rev = coalesce(old.rev, 0) + 1; return new; end $$;
 
 drop trigger if exists clients_touch on public.clients;
 create trigger clients_touch before update on public.clients
@@ -116,6 +121,7 @@ create table if not exists public.items (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
+alter table public.items add column if not exists rev bigint not null default 0;
 
 create index if not exists items_owner_kind_idx on public.items (owner_id, kind);
 create index if not exists items_client_idx on public.items (client_id);
@@ -248,3 +254,117 @@ end $$;
 
 revoke all on function public.use_generation(int) from public, anon;
 grant execute on function public.use_generation(int) to authenticated;
+
+-- Planos ------------------------------------------------------------------
+-- Cada conta tem um plano: 'solo' (padrão) ou 'agencia'. Quem muda o plano é a dona do
+-- site, no Supabase (Table Editor → profiles → plan e plan_until), depois do pagamento.
+-- plan_until vazio = sem data para acabar. Passada a data, a conta volta aos limites do Solo.
+-- Os limites ficam todos em plan_limits: mude os números ali.
+alter table public.profiles add column if not exists plan text not null default 'solo';
+alter table public.profiles add column if not exists plan_until timestamptz;
+alter table public.profiles drop constraint if exists profiles_plan_check;
+alter table public.profiles add constraint profiles_plan_check check (plan in ('solo', 'agencia'));
+
+-- A gestora edita só o próprio nome; o plano ela não consegue mudar.
+revoke insert, update on public.profiles from authenticated, anon;
+grant insert (id, name), update (id, name) on public.profiles to authenticated;
+
+create or replace function public.plan_limits(p_plan text)
+returns table (max_clients int, gen_month int) language sql immutable as $$
+  select case p_plan when 'agencia' then 15 else 5 end,
+         case p_plan when 'agencia' then 200 else 60 end
+$$;
+
+create or replace function public.current_plan(p_uid uuid)
+returns text language sql stable security definer set search_path = public as $$
+  select coalesce((select case when p.plan_until is null or p.plan_until > now() then p.plan else 'solo' end
+                   from public.profiles p where p.id = p_uid), 'solo')
+$$;
+revoke all on function public.current_plan(uuid) from public, anon, authenticated;
+
+-- Limite de clientes do plano, conferido no banco a cada cliente novo.
+create or replace function public.check_client_limit()
+returns trigger language plpgsql security definer set search_path = public as $$
+declare
+  v_plan text := public.current_plan(new.owner_id);
+  v_max int;
+  v_n int;
+begin
+  select max_clients into v_max from public.plan_limits(v_plan);
+  perform pg_advisory_xact_lock(hashtext('clients:' || new.owner_id::text));
+  select count(*) into v_n from public.clients where owner_id = new.owner_id;
+  if v_n >= v_max then
+    raise exception 'Você chegou ao limite de clientes do plano % (% clientes). Para cadastrar mais, veja Meu plano.',
+      case v_plan when 'agencia' then 'Agência' else 'Solo' end, v_max using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists clients_limit on public.clients;
+create trigger clients_limit before insert on public.clients
+  for each row execute function public.check_client_limit();
+
+-- Cota mensal do gerador pelo plano (mês no horário de Brasília). Devolve quantas
+-- gerações ainda restam no mês, ou -1 se a cota acabou (nesse caso não conta nada).
+create or replace function public.use_generation_plan()
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  today date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_lim int;
+  v_used int;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  select gen_month into v_lim from public.plan_limits(public.current_plan(uid));
+  perform pg_advisory_xact_lock(hashtext('gen:' || uid::text));
+  select coalesce(sum(count), 0) into v_used from public.gen_usage
+    where owner_id = uid and day >= date_trunc('month', today)::date;
+  if v_used >= v_lim then return -1; end if;
+  insert into public.gen_usage as g (owner_id, day, count) values (uid, today, 1)
+  on conflict (owner_id, day) do update set count = g.count + 1;
+  return v_lim - v_used - 1;
+end $$;
+
+revoke all on function public.use_generation_plan() from public, anon;
+grant execute on function public.use_generation_plan() to authenticated;
+
+-- O que a página "Meu plano" mostra: plano, validade, limites e uso do mês.
+create or replace function public.my_plan()
+returns jsonb language plpgsql stable security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  today date := (now() at time zone 'America/Sao_Paulo')::date;
+  v_plan text;
+  v_lim record;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  v_plan := public.current_plan(uid);
+  select * into v_lim from public.plan_limits(v_plan);
+  return jsonb_build_object(
+    'plan', v_plan,
+    'chosen', (select plan from public.profiles where id = uid),
+    'until', (select plan_until from public.profiles where id = uid),
+    'max_clients', v_lim.max_clients,
+    'clients', (select count(*) from public.clients where owner_id = uid),
+    'gen_month', v_lim.gen_month,
+    'gen_used', (select coalesce(sum(count), 0) from public.gen_usage where owner_id = uid and day >= date_trunc('month', today)::date)
+  );
+end $$;
+
+revoke all on function public.my_plan() from public, anon;
+grant execute on function public.my_plan() to authenticated;
+
+-- Histórico de versões do banco -----------------------------------------------
+-- Cada vez que este arquivo é rodado, registra a versão. Para ver qual está no ar:
+--   select * from public.schema_version order by version;
+-- A lista com o que mudou em cada versão está em supabase/VERSOES.md.
+create table if not exists public.schema_version (
+  version int primary key,
+  name text not null,
+  applied_at timestamptz not null default now()
+);
+alter table public.schema_version enable row level security;
+revoke all on public.schema_version from anon, authenticated;
+
+insert into public.schema_version (version, name) values (7, 'In Auro v7 – Versão dos dados e planos')
+on conflict (version) do update set name = excluded.name, applied_at = now();

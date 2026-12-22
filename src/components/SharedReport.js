@@ -95,7 +95,7 @@ function ClientApproval({ cards, name, gestora, onAct }) {
           <p className="text-slate-500 mt-1">Toque em um conteúdo para ver, aprovar ou comentar.</p>
         </div>
         <div className="bg-[#EED4DC] rounded-2xl px-4 py-3 flex items-center gap-3">
-          <b className={`font-display font-extrabold text-4xl leading-none ${pend ? 'text-[#E0457B]' : ''}`}>{pend}</b>
+          <b className={`font-display font-extrabold text-4xl leading-none ${pend ? 'text-[#B82E62]' : ''}`}>{pend}</b>
           <span className="font-semibold leading-tight text-sm">{pend === 1 ? 'conteúdo esperando sua aprovação' : 'conteúdos esperando sua aprovação'}</span>
         </div>
       </div>

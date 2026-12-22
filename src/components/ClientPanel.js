@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import { traduzErro } from '@/lib/erros';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { currentFollowers, fmtK, growth, sortedMonths, ymLong } from '@/lib/format';
@@ -100,7 +101,7 @@ function SharePanel({ client, onClose }) {
 
   const toggle = async enabled => {
     setBusy(true); setError('');
-    try { await setShare(client.id, enabled); } catch (e) { setError(e.message || String(e)); }
+    try { await setShare(client.id, enabled); } catch (e) { setError(traduzErro(e)); }
     setBusy(false);
   };
   const copy = async () => {

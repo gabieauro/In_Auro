@@ -1,6 +1,13 @@
 // Análise de perfis para prospecção: números dos Reels → diagnóstico → mensagem pronta.
 
-export const STATUS = ['A abordar', 'Mensagem enviada', 'Respondeu', 'Reunião marcada', 'Fechou', 'Sem interesse'];
+// Quem pede para não receber mensagens fica com este status: o contato é apagado e o perfil
+// fica só como lembrete para não chamar de novo (LGPD, art. 18: oposição ao tratamento).
+export const OPT_OUT = 'Pediu para não receber';
+export const STATUS = ['A abordar', 'Mensagem enviada', 'Respondeu', 'Reunião marcada', 'Fechou', 'Sem interesse', OPT_OUT];
+
+/** Aplica o pedido de "não quero receber": tira WhatsApp, e-mail e mensagens salvas. */
+export const optOut = p => ({ ...p, status: OPT_OUT, contatoWa: '', contatoEmail: '', msg: {}, optOutAt: new Date().toISOString().slice(0, 10) });
+export const sameHandle = (a, b) => String(a || '').replace(/^@/, '').trim().toLowerCase() === String(b || '').replace(/^@/, '').trim().toLowerCase();
 
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0;
 const f0 = n => Math.round(n).toLocaleString('pt-BR');
@@ -52,7 +59,7 @@ export function insights(p, m) {
   if (m.n && m.C < 5 && m.C / Math.max(m.L, 1) < 0.1) o.push({ k: 'oport', t: 'Pouca conversa nos comentários', d: 'Média de ' + f1(m.C) + ' comentário por Reel para ' + f1(m.L) + ' curtidas. Falta uma pergunta ou chamada no fim do vídeo.', f: 'os vídeos recebem curtidas, mas pouca conversa nos comentários (média de ' + f1(m.C) + ' por Reel)' });
   if (c.whats === false) o.push({ k: 'oport', t: 'Sem link direto para WhatsApp', d: 'Quem chega pelo conteúdo precisa de um caminho de um clique.', f: '' });
   if (c.foto) o.push({ k: 'forte', t: 'Foto profissional', d: 'Passa autoridade logo de cara.', f: '' });
-  if (c.destaques === false) o.push({ k: 'oport', t: 'Destaques a organizar', d: 'Destaques com áreas de atuação, como funciona e depoimentos ajudam a converter.', f: '' });
+  if (c.destaques === false) o.push({ k: 'oport', t: 'Destaques a organizar', d: regra(p)?.lei ? 'Destaques com áreas de atuação, dúvidas frequentes e como funciona o atendimento ajudam a converter (sem depoimentos, pelas regras da profissão).' : 'Destaques com áreas de atuação, como funciona e depoimentos ajudam a converter.', f: '' });
   return o;
 }
 
@@ -78,18 +85,21 @@ export function msgs(p, m, ins, me, tom) {
     'Trabalho com Instagram para ' + pub + ' e fiz uma análise rápida do seu perfil (@' + p.handle + ').', '',
     (two.length > 1 ? 'Duas coisas me chamaram atenção:' : 'Uma coisa me chamou atenção:'), ...two.map(i => '• ' + cap(i.f) + '.'), '',
     'Dá para transformar isso em ' + ganho + lei + '.', '',
-    dir ? 'Tem 15 minutos essa semana para eu te mostrar o plano?' : 'Posso te mandar o diagnóstico completo, sem compromisso?'].join('\n');
+    dir ? 'Tem 15 minutos essa semana para eu te mostrar o plano?' : 'Posso te mandar o diagnóstico completo, sem compromisso?', '',
+    'Se preferir não receber mensagens minhas, é só responder "não quero" que eu não envio mais.'].join('\n');
   const i1 = two[0];
   const insta = ['Oi, ' + cham + '! Acompanhei seus últimos Reels e gostei muito da linha de conteúdo.',
     i1 ? 'Reparei que ' + i1.f + '.' : '',
     (two[1] ? 'Também vi que ' + two[1].f + '. ' : '') + 'Tenho algumas ideias para ' + (rg && rg.ig || 'aumentar bastante o alcance') + lei + '.',
-    dir ? 'Posso te chamar no WhatsApp para mostrar?' : 'Quer que eu te mande por aqui um diagnóstico rápido?'].filter(Boolean).join('\n\n');
+    dir ? 'Posso te chamar no WhatsApp para mostrar?' : 'Quer que eu te mande por aqui um diagnóstico rápido?',
+    'Se não quiser receber, é só me dizer que eu não chamo mais.'].filter(Boolean).join('\n\n');
   const email = ['Assunto: Análise do seu Instagram (@' + p.handle + '): ' + three.length + ' pontos', '', 'Olá, ' + cham + ',', '',
     'Meu nome é ' + nome + (me.emp ? ', da ' + me.emp + ',' : '') + ' e trabalho com gestão de Instagram para ' + pub + '. Analisei os seus últimos ' + m.n + ' Reels e separei o que encontrei:', '',
     ...three.map((i, k) => (k + 1) + '. ' + cap(i.f) + '.'), '',
     'Em resumo: ' + (rg && rg.resumo ? rg.resumo + ' ' + ganho : 'o conteúdo já tem boa base, e com ajustes de formato, linha de conteúdo e chamada para ação dá para gerar ' + ganho) + lei + '.', '',
     dir ? 'Que tal uma conversa de 15 minutos esta semana? Me diga o melhor dia e horário.' : 'Se fizer sentido, ' + (rg && rg.oferta || 'posso te enviar um plano de conteúdo para os próximos 30 dias, sem compromisso') + '.', '',
-    'Um abraço,', nome, me.emp || '', me.wa ? 'WhatsApp: ' + me.wa : '',
+    'Um abraço,', nome, me.emp || '', me.wa ? 'WhatsApp: ' + me.wa : '', '',
+    'Encontrei o seu perfil público no Instagram. Se não quiser receber outros contatos meus, responda com "não quero receber" e eu tiro o seu contato da minha lista.',
   ].filter((l, k, a) => !(l === '' && a[k - 1] === '')).join('\n').trim();
   return { whats, insta, email };
 }

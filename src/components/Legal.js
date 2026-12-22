@@ -11,6 +11,15 @@ export function Contato() {
   return <strong>[e-mail de contato: preencha contactEmail em src/site.config.js]</strong>;
 }
 
+// Quem é a responsável pelos dados: razão social, CNPJ e cidade. Preencha em src/site.config.js.
+export function Empresa() {
+  const parts = [site.legalName || '[razão social: preencha legalName em src/site.config.js]',
+    site.cnpj ? `CNPJ ${site.cnpj}` : '[CNPJ: preencha cnpj em src/site.config.js]',
+    site.city].filter(Boolean);
+  const missing = !site.legalName || !site.cnpj;
+  return missing ? <strong>{parts.join(', ')}</strong> : <span>{parts.join(', ')}</span>;
+}
+
 export function LegalPage({ title, children }) {
   return (
     <div className="min-h-screen bg-[#F7F3EF] text-[#171717]">
