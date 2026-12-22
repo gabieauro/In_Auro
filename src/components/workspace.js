@@ -124,8 +124,8 @@ export function WorkspaceProvider({ mode, children }) {
 
   const setShare = async (id, enabled) => {
     const token = enabled ? (mode === 'demo' ? 'demo-' : '') + randomToken() : null;
-    await storeRef.current.setShare(id, token);
-    apply({ ...stateRef.current, clients: stateRef.current.clients.map(c => c.id === id ? { ...c, shareToken: token } : c) });
+    const expiresAt = await storeRef.current.setShare(id, token);
+    apply({ ...stateRef.current, clients: stateRef.current.clients.map(c => c.id === id ? { ...c, shareToken: token, shareExpiresAt: token ? expiresAt : null } : c) });
     return token;
   };
 

@@ -56,6 +56,28 @@ drop trigger if exists clients_touch on public.clients;
 create trigger clients_touch before update on public.clients
   for each row execute function public.touch_updated_at();
 
+-- Validade do link do cliente: 90 dias a partir de quando o link é criado.
+-- Gerar um link novo troca o código e conta mais 90 dias. Desativar apaga os dois.
+alter table public.clients add column if not exists share_expires_at timestamptz;
+
+create or replace function public.set_share_expiry()
+returns trigger language plpgsql as $$
+begin
+  if new.share_token is null then new.share_expires_at := null;
+  elsif tg_op = 'INSERT' or new.share_token is distinct from old.share_token then
+    new.share_expires_at := now() + interval '90 days';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists clients_share_expiry on public.clients;
+create trigger clients_share_expiry before insert or update of share_token on public.clients
+  for each row execute function public.set_share_expiry();
+
+-- Links criados antes da validade existir ganham 90 dias a partir de agora.
+update public.clients set share_expires_at = now() + interval '90 days'
+  where share_token is not null and share_expires_at is null;
+
 -- Link público do relatório ------------------------------------------------
 -- Quem tem o link vê só aquele cliente, em modo leitura, e só os campos do
 -- relatório. Dados comerciais, demandas, histórico e produção ficam de fora.
@@ -72,7 +94,7 @@ returns jsonb language sql stable security definer set search_path = public as $
   )
   from public.clients c
   left join public.profiles p on p.id = c.owner_id
-  where length(p_token) >= 20 and c.share_token = p_token
+  where length(p_token) >= 20 and c.share_token = p_token and c.share_expires_at > now()
   limit 1
 $$;
 
@@ -108,14 +130,43 @@ drop trigger if exists items_touch on public.items;
 create trigger items_touch before update on public.items
   for each row execute function public.touch_updated_at();
 
+-- Um card só pode ser ligado a um cliente da mesma gestora. Sem isto, quem
+-- soubesse o id de um cliente de outra conta poderia pôr um card no link dele.
+create or replace function public.check_item_client()
+returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.client_id is not null and not exists (
+    select 1 from public.clients c where c.id = new.client_id and c.owner_id = new.owner_id
+  ) then
+    raise exception 'cliente não encontrado' using errcode = '23503';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists items_client_owner on public.items;
+create trigger items_client_owner before insert or update of client_id, owner_id on public.items
+  for each row execute function public.check_item_client();
+
 -- O link do cliente (/r/<código>) também mostra os conteúdos para aprovar.
--- Ele só enxerga os cards daquele cliente, fora da coluna "Ideias".
+-- Ele só enxerga os cards daquele cliente, fora da coluna "Ideias", e só os
+-- campos que o cliente precisa ver. O histórico interno da gestora fica de fora.
+create or replace function public.shared_card_view(p_id uuid, p_data jsonb)
+returns jsonb language sql immutable as $$
+  select jsonb_build_object(
+    'id', p_id,
+    'title', p_data -> 'title', 'format', p_data -> 'format', 'date', p_data -> 'date',
+    'col', p_data -> 'col', 'line', p_data -> 'line', 'slides', p_data -> 'slides',
+    'copy', p_data -> 'copy', 'link', p_data -> 'link', 'sentAt', p_data -> 'sentAt',
+    'comments', coalesce(p_data -> 'comments', '[]'::jsonb)
+  )
+$$;
+
 create or replace function public.get_shared_cards(p_token text)
 returns jsonb language sql stable security definer set search_path = public as $$
-  select coalesce(jsonb_agg(i.data || jsonb_build_object('id', i.id) order by i.data ->> 'date'), '[]'::jsonb)
+  select coalesce(jsonb_agg(public.shared_card_view(i.id, i.data) order by i.data ->> 'date'), '[]'::jsonb)
   from public.items i
   join public.clients c on c.id = i.client_id
-  where length(p_token) >= 20 and c.share_token = p_token
+  where length(p_token) >= 20 and c.share_token = p_token and c.share_expires_at > now()
     and i.kind = 'card' and coalesce(i.data ->> 'col', '') <> 'ideias'
 $$;
 
@@ -129,9 +180,15 @@ declare
 begin
   select i.data into v_data
   from public.items i join public.clients c on c.id = i.client_id
-  where length(p_token) >= 20 and c.share_token = p_token and i.id = p_id and i.kind = 'card'
+  where length(p_token) >= 20 and c.share_token = p_token and c.share_expires_at > now()
+    and i.id = p_id and i.kind = 'card' and coalesce(i.data ->> 'col', '') <> 'ideias'
   for update of i;
   if v_data is null then return null; end if;
+
+  -- Aprovar e pedir ajuste só valem para o que está esperando o cliente.
+  if p_action in ('aprovar', 'ajuste') and coalesce(v_data ->> 'col', '') <> 'aprovacao' then
+    return null;
+  end if;
 
   if p_action = 'aprovar' then
     v_data := jsonb_set(v_data, '{col}', '"aprovado"');
@@ -148,9 +205,10 @@ begin
   end if;
 
   update public.items set data = v_data where id = p_id;
-  return v_data || jsonb_build_object('id', p_id);
+  return public.shared_card_view(p_id, v_data);
 end $$;
 
+revoke all on function public.shared_card_view(uuid, jsonb) from public, anon, authenticated;
 revoke all on function public.get_shared_cards(text) from public;
 revoke all on function public.shared_card_action(text, uuid, text, text) from public;
 grant execute on function public.get_shared_cards(text) to anon, authenticated;

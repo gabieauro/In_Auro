@@ -36,7 +36,7 @@ export default function SharedReport({ token }) {
   if (report === undefined) return <CenterMessage title="Carregando…" />;
   if (!report) return (
     <CenterMessage title="Link não encontrado">
-      <p>Este link foi desativado ou está incompleto. Peça um link novo para a sua gestora de social media.</p>
+      <p>Este link expirou, foi desativado ou está incompleto. Peça um link novo para a sua gestora de social media.</p>
     </CenterMessage>
   );
 
@@ -44,7 +44,11 @@ export default function SharedReport({ token }) {
     if (demo) { const c = demoSharedAction(token, id, action, text); if (c) setCards(cs => cs.map(x => x.id === id ? c : x)); return; }
     const local = cards.find(x => x.id === id);
     setCards(cs => cs.map(x => x.id === id ? applyClientAction(JSON.parse(JSON.stringify(local)), action, text) : x));
-    try { const c = await cloudSharedAction(token, id, action, text); if (c) setCards(cs => cs.map(x => x.id === id ? c : x)); }
+    try {
+      const c = await cloudSharedAction(token, id, action, text);
+      if (!c) { alert('Este conteúdo não está mais esperando sua resposta. Atualize a página.'); setCards(cs => cs.map(x => x.id === id ? local : x)); return; }
+      setCards(cs => cs.map(x => x.id === id ? c : x));
+    }
     catch (e) { alert('Não foi possível salvar sua resposta. Tente de novo.'); setCards(cs => cs.map(x => x.id === id ? local : x)); }
   };
 

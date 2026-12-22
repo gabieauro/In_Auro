@@ -4,6 +4,7 @@ import { newId } from '@/lib/format';
 import { COLS, FORMATS, LINES, colName, isLate, sampleCards, ymd } from '@/lib/quadro';
 import AppHeader from './AppHeader';
 import { useItems, useWorkspace } from './workspace';
+import { shareValid } from '@/lib/store';
 import { CenterMessage, btnAccent, btnGhost } from './ui';
 import { Board, Calendar, CardBody, Sheet, pinkBtn } from './quadro-ui';
 
@@ -101,7 +102,8 @@ function NotifyClient({ c }) {
   const [busy, setBusy] = useState(false);
   const cl = state.clients.find(x => x.id === c.client);
   if (!cl || c.col !== 'aprovacao') return null;
-  const link = cl.shareToken ? `${window.location.origin}/r/${cl.shareToken}?aba=aprovar` : '';
+  const expired = !!cl.shareToken && !shareValid(cl);
+  const link = cl.shareToken && !expired ? `${window.location.origin}/r/${cl.shareToken}?aba=aprovar` : '';
   const wa = String(cl.whatsapp || '').replace(/\D/g, '');
   const msg = `Oi! Tem conteúdo novo esperando sua aprovação: “${c.title}”. É só abrir: ${link}`;
   return (
@@ -109,8 +111,8 @@ function NotifyClient({ c }) {
       <b>Avisar {cl.name} que chegou algo para aprovar</b>
       {!link ? (
         <div className="flex flex-wrap gap-2 items-center">
-          <button type="button" disabled={busy} className={pinkBtn} onClick={async () => { setBusy(true); try { await setShare(cl.id, true); } finally { setBusy(false); } }}>{busy ? 'Criando…' : 'Criar link do cliente'}</button>
-          <span className="text-xs">O link mostra o relatório e os conteúdos para aprovar.{mode === 'demo' ? ' Na demonstração, só abre neste navegador.' : ''}</span>
+          <button type="button" disabled={busy} className={pinkBtn} onClick={async () => { setBusy(true); try { await setShare(cl.id, true); } finally { setBusy(false); } }}>{busy ? 'Criando…' : expired ? 'Gerar link novo' : 'Criar link do cliente'}</button>
+          <span className="text-xs">{expired ? 'O link anterior passou dos 90 dias e parou de abrir. ' : ''}O link mostra o relatório e os conteúdos para aprovar e vale 90 dias.{mode === 'demo' ? ' Na demonstração, só abre neste navegador.' : ''}</span>
         </div>
       ) : (
         <div className="flex flex-wrap gap-2 items-end">

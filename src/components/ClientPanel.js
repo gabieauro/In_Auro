@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { currentFollowers, fmtK, growth, sortedMonths, ymLong } from '@/lib/format';
 import { useWorkspace, SaveIndicator } from './workspace';
+import { SHARE_DAYS, shareUntil, shareValid } from '@/lib/store';
 import { Avatar, CenterMessage, ConfirmButton, Delta, Logo, btnGhost, btnPrimary } from './ui';
 import { ContentTab, ExecTab, LeadsTab, MarcoZeroTab, MonthlyTab } from './tabs';
 import { DadosTab, DemandasTab, HistoricoTab, ProducaoTab } from './gestao-tabs';
@@ -94,6 +95,7 @@ function SharePanel({ client, onClose }) {
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState('');
+  const expired = !!client.shareToken && !shareValid(client);
   const url = client.shareToken ? `${window.location.origin}/r/${client.shareToken}` : '';
 
   const toggle = async enabled => {
@@ -114,18 +116,29 @@ function SharePanel({ client, onClose }) {
       </div>
       <p className="text-xs text-slate-500 mt-1">O cliente abre sem conta e vê o relatório e os conteúdos para aprovar. Mande direto no WhatsApp.</p>
       {mode === 'demo' && <p className="text-xs text-amber-700 bg-amber-50 rounded-md px-2 py-1.5 mt-2">Na demonstração, o link só abre neste navegador.</p>}
-      {client.shareToken ? (
+      {expired ? (
+        <div className="mt-3 grid gap-2">
+          <p className="text-xs text-amber-800 bg-amber-50 rounded-md px-2 py-1.5">Este link passou dos {SHARE_DAYS} dias e parou de abrir. Gere um link novo e mande para o cliente.</p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} className={btnPrimary + ' !py-1.5'} onClick={() => toggle(true)}>{busy ? 'Gerando…' : 'Gerar link novo'}</button>
+            <button type="button" disabled={busy} className="ml-auto text-xs text-slate-500 hover:text-rose-600" onClick={() => toggle(false)}>Desativar link</button>
+          </div>
+        </div>
+      ) : client.shareToken ? (
         <div className="mt-3 grid gap-2">
           <input id="share-url" readOnly value={url} className="text-input text-xs !py-1.5" onFocus={e => e.target.select()} />
+          {shareUntil(client) && <p className="text-xs text-slate-500">Vale até {shareUntil(client)}. Depois disso, gere um link novo.</p>}
           <div className="flex flex-wrap gap-2">
             <button type="button" className={btnPrimary + ' !py-1.5'} onClick={copy}>{copied ? 'Link copiado' : 'Copiar link'}</button>
             <a href={url} target="_blank" rel="noreferrer" className={btnGhost + ' !py-1.5'}>Abrir</a>
+            <button type="button" disabled={busy} className={btnGhost + ' !py-1.5'} onClick={() => toggle(true)} title="Troca o código: o link antigo para de abrir">Gerar link novo</button>
             <button type="button" disabled={busy} className="ml-auto text-xs text-slate-500 hover:text-rose-600" onClick={() => toggle(false)}>Desativar link</button>
           </div>
         </div>
       ) : (
         <button type="button" disabled={busy} className={btnPrimary + ' mt-3 w-full'} onClick={() => toggle(true)}>{busy ? 'Criando…' : 'Criar link do cliente'}</button>
       )}
+      {!client.shareToken && <p className="text-xs text-slate-500 mt-2">O link vale {SHARE_DAYS} dias.</p>}
       {error && <p className="text-xs text-rose-600 mt-2">{error}</p>}
     </div>
   );
