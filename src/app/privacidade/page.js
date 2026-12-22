@@ -35,20 +35,20 @@ export default function Page() {
       <p>Não vendemos dados pessoais e não usamos os dados dos seus clientes e contatos para nada além de oferecer o painel.</p>
 
       <H2>Com quem compartilhamos</H2>
-      <p>Usamos fornecedores que tratam dados em nosso nome, com contratos de proteção de dados:</p>
+      <p>Usamos fornecedores que tratam dados em nosso nome, de acordo com os termos de serviço e a política de privacidade de cada um:</p>
       <ul className="list-disc pl-6 space-y-2">
         <li><strong>Supabase</strong>: banco de dados e login.</li>
         <li><strong>Vercel</strong>: hospedagem do site e do painel.</li>
         <li><strong>Anthropic</strong> (Claude): inteligência artificial do gerador de roteiros. Só recebe o que você manda gerar: as respostas de posicionamento, o tema, o funil, o formato e os títulos dos últimos conteúdos do cliente.</li>
       </ul>
-      <p>Esses fornecedores podem guardar dados em servidores fora do Brasil, como nos Estados Unidos. A transferência segue os arts. 33 a 36 da LGPD, com as garantias contratuais desses fornecedores.</p>
+      <p>Esses fornecedores podem guardar dados em servidores fora do Brasil, como nos Estados Unidos. Isso é uma transferência internacional de dados (arts. 33 a 36 da LGPD).</p>
       <p><strong>Não coloque no gerador dados de pacientes, de processos judiciais ou outros dados sensíveis.</strong> Ele não precisa disso para criar o conteúdo.</p>
 
       <H2>Link do cliente</H2>
-      <p>O link do cliente (/r/…) dá acesso, sem senha, ao relatório e aos conteúdos para aprovar daquele cliente. Qualquer pessoa com o link consegue abri-lo, então envie só para o seu cliente. Você pode desativar o link a qualquer momento no painel.</p>
+      <p>O link do cliente (/r/…) dá acesso, sem senha, ao relatório e aos conteúdos para aprovar daquele cliente. Qualquer pessoa com o link consegue abri-lo, então envie só para o seu cliente. O link vale 90 dias. Você pode desativar o link ou gerar um novo a qualquer momento no painel, e o link antigo para de abrir.</p>
 
       <H2>Por quanto tempo guardamos</H2>
-      <p>Enquanto a sua conta estiver ativa. Você pode apagar clientes, cards e contatos de prospecção a qualquer momento. Se você encerrar a conta, apagamos os dados em até 30 dias, exceto o que a lei nos obrigar a guardar. Cópias de segurança são substituídas de forma automática.</p>
+      <p>Enquanto a sua conta estiver ativa. Você pode apagar clientes, cards e contatos de prospecção a qualquer momento. Se você encerrar a conta, apagamos os dados em até 30 dias, exceto o que a lei nos obrigar a guardar. Cópias de segurança mantidas pelos fornecedores são apagadas conforme as regras de cada um.</p>
 
       <H2>Cookies e armazenamento no navegador</H2>
       <p>Usamos só o armazenamento necessário para o site funcionar: a sessão de login e as suas preferências do painel. Na demonstração, os dados de exemplo ficam no seu navegador. Não usamos cookies de publicidade.</p>
