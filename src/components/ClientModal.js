@@ -41,7 +41,7 @@ export default function ClientModal({ onClose, onSave, count }) {
     MZ_FIELDS.forEach(([k]) => { marcoZero[k] = parseNum(f.mz[k]); });
     setBusy(true);
     try {
-      await onSave({ tone: count, photo: f.photo, name: f.name.trim(), niche: f.niche.trim() || 'Sem nicho definido', handle: f.handle.trim().replace(/^@/, '') || 'perfil', marcoZero, months: [], posts: [] });
+      await onSave({ tone: count, photo: f.photo, name: f.name.trim(), niche: f.niche.trim() || 'Sem nicho definido', handle: f.handle.trim().replace(/^@/, '') || 'perfil', marcoZero, months: [], posts: [], status: 'Onboarding', health: 'Saudável' });
     } catch (err) {
       setError(`Não foi possível cadastrar: ${err.message || err}`);
       setBusy(false);

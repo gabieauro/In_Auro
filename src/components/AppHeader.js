@@ -14,6 +14,7 @@ export default function AppHeader({ children }) {
     [base + '/prospeccao', 'Prospecção', p => p.startsWith(base + '/prospeccao')],
     [base + '/aprovacao', 'Aprovação', p => p.startsWith(base + '/aprovacao')],
     [base + '/conteudo', 'Conteúdo', p => p.startsWith(base + '/conteudo')],
+    [base + '/calendario', 'Calendário', p => p.startsWith(base + '/calendario')],
   ];
   return (
     <>
