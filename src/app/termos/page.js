@@ -43,7 +43,7 @@ export default function Page() {
       <ul className="list-disc pl-6 space-y-2">
         <li>tratar esses dados só para oferecer o painel, conforme as suas instruções;</li>
         <li>manter sigilo e medidas de segurança adequadas;</li>
-        <li>usar apenas os fornecedores listados na Política de privacidade (Supabase, Vercel e Anthropic), que também têm obrigações de proteção de dados;</li>
+        <li>usar apenas os fornecedores listados na Política de privacidade (Supabase, Vercel e Anthropic), conforme os termos de serviço de cada um;</li>
         <li>avisar você sem demora em caso de incidente de segurança que envolva esses dados;</li>
         <li>ajudar você a atender pedidos dos titulares;</li>
         <li>apagar os dados quando a conta for encerrada, salvo obrigação legal.</li>
