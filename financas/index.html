@@ -100,6 +100,7 @@ td.a button{border:0;background:none;min-height:40px;padding:0 8px;color:var(--s
 .sub .act{display:flex;gap:8px}.sub .act input{flex:1;width:0}
 .subf{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.subf input{flex:1;min-width:140px}
 .note{font-size:13px;color:var(--soft);margin-top:12px}
+.backup{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.backup .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.backup button{min-height:44px}.backup textarea{width:100%;min-height:160px;margin-top:8px;font:12px ui-monospace,monospace}
 @media(max-width:820px){.grid,.sum{grid-template-columns:minmax(0,1fr)}.chat{height:560px}}
 @media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--soft);font-size:13px}.stack td:empty{display:none}}
 </style>
@@ -176,6 +177,12 @@ td.a button{border:0;background:none;min-height:40px;padding:0 8px;color:var(--s
   <div id="lista"></div>
   <div class="alert" id="savewarn" hidden>Este navegador não está deixando o app guardar os gastos. Abra o Lume pelo link no claude.ai para não perder nada.</div>
   <p class="note" id="savenote">Seus dados ficam guardados só para você.</p>
+  <div class="backup">
+   <h3>Cópia de segurança</h3>
+   <p class="note" style="margin-top:4px">Baixa todos os seus gastos, limites e assinaturas para o seu aparelho. Nada é enviado para fora.</p>
+   <div class="row"><button class="ghost" type="button" id="bk-json">Baixar cópia completa (.json)</button><button class="ghost" type="button" id="bk-csv">Baixar planilha (.csv)</button></div>
+   <div id="bk-fall" hidden><p class="note">Se o arquivo não baixou, copie o texto abaixo e cole num arquivo do Bloco de Notas.</p><textarea id="bk-txt" readonly aria-label="Conteúdo da cópia"></textarea><div class="row"><button class="ghost" type="button" id="bk-copy">Copiar texto</button></div></div>
+  </div>
  </div>
 </section>
 
@@ -465,6 +472,37 @@ const SUGS=['Como estou?','Gastei 28 no uber','Quanto gastei com transporte?','D
 $('sugs').innerHTML=SUGS.map(s=>`<button type="button">${esc(s)}</button>`).join('');
 $('sugs').addEventListener('click',e=>{const b=e.target.closest('button');if(b){say(b.textContent,'me');responder(b.textContent)}});
 $('chatf').addEventListener('submit',e=>{e.preventDefault();const v=$('chat-in').value.trim();if(!v)return;$('chat-in').value='';say(v,'me');responder(v)});
+
+/* ---------- cópia de segurança: só no aparelho, nada sai daqui ---------- */
+const hojeSP=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Sao_Paulo'}).format(new Date());
+const ordenados=()=>Object.values(S.gastos).sort((a,b)=>(a.data||'').localeCompare(b.data||'')||(a.criado||0)-(b.criado||0));
+function backupJson(){
+ const gastos=ordenados();
+ return JSON.stringify({app:'Lume',formato:1,exportadoEm:new Date().toISOString(),fuso:'America/Sao_Paulo',
+  resumo:{gastos:gastos.length,totalCentavos:gastos.reduce((t,g)=>t+Math.round((+g.valor||0)*100),0)},
+  gastos,orcamentos:{lims:S.lims},assinaturas:{itens:S.subs},
+  copiaLocal:local.load(),naoSincronizados:[...unsynced.entries()].map(([id,w])=>({id,op:w.op,obj:w.obj}))},null,2);
+}
+function backupCsv(){
+ const q=v=>{const t=String(v??'');return /[";\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+ const subNome=id=>(S.subs.find(x=>x.id===id)||{}).nome||'';
+ const linhas=[['Data','Descrição','Categoria','Valor (R$)','Assinatura','Id'].join(';')];
+ for(const g of ordenados())linhas.push([g.data?br(g.data):'',g.desc,catById(g.cat).nome,(+g.valor||0).toFixed(2).replace('.',','),g.sub?subNome(g.sub):'',g.id].map(q).join(';'));
+ return '\ufeff'+linhas.join('\r\n')+'\r\n';
+}
+function baixar(nome,tipo,texto){
+ $('bk-txt').value=texto.replace(/^\ufeff/,'');
+ try{
+  const url=URL.createObjectURL(new Blob([texto],{type:tipo}));
+  const a=document.createElement('a');a.href=url;a.download=nome;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  toast(`Cópia pronta: ${nome}. Se não baixou, use o texto abaixo.`);
+ }catch(e){console.warn('download',e);toast('Não consegui baixar. Copie o texto abaixo.')}
+ $('bk-fall').hidden=false;
+}
+$('bk-json').addEventListener('click',()=>baixar(`lume-copia-${hojeSP()}.json`,'application/json',backupJson()));
+$('bk-csv').addEventListener('click',()=>baixar(`lume-gastos-${hojeSP()}.csv`,'text/csv;charset=utf-8',backupCsv()));
+$('bk-copy').addEventListener('click',async()=>{const t=$('bk-txt');try{await navigator.clipboard.writeText(t.value);toast('Texto copiado.')}catch{t.select();document.execCommand('copy');toast('Texto copiado.')}});
 
 /* ---------- início ---------- */
 const saved=local.load();if(saved){S.gastos=saved.gastos||{};S.lims=saved.lims||{};if(Array.isArray(saved.subs))S.subs=saved.subs}
