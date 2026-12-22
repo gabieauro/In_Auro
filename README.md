@@ -40,6 +40,7 @@ Abra http://localhost:3000. Sem o Supabase configurado, a landing e a `/demo` fu
 
 1. Suba esta pasta para um repositório no GitHub.
 2. Em https://vercel.com, clique em **Add New → Project** e importe o repositório.
+   O nome do projeto (**Project Name**) só aceita letras minúsculas sem acento, números, `-`, `.` e `_`. Exemplo: `in-auro`.
 3. Em **Environment Variables**, adicione:
    - `NEXT_PUBLIC_SUPABASE_URL` = Project URL do passo 1.3
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = chave anon do passo 1.3
