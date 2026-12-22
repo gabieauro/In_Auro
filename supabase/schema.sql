@@ -57,11 +57,17 @@ create trigger clients_touch before update on public.clients
   for each row execute function public.touch_updated_at();
 
 -- Link público do relatório ------------------------------------------------
--- Quem tem o link vê só aquele cliente, em modo leitura. Nada mais é exposto.
+-- Quem tem o link vê só aquele cliente, em modo leitura, e só os campos do
+-- relatório. Dados comerciais, demandas, histórico e produção ficam de fora.
 create or replace function public.get_shared_report(p_token text)
 returns jsonb language sql stable security definer set search_path = public as $$
   select jsonb_build_object(
-    'client', c.data || jsonb_build_object('id', c.id),
+    'client', jsonb_build_object(
+      'id', c.id,
+      'name', c.data -> 'name', 'niche', c.data -> 'niche', 'handle', c.data -> 'handle',
+      'photo', c.data -> 'photo', 'tone', c.data -> 'tone',
+      'marcoZero', c.data -> 'marcoZero', 'months', c.data -> 'months', 'posts', c.data -> 'posts'
+    ),
     'gestora', coalesce(p.name, '')
   )
   from public.clients c

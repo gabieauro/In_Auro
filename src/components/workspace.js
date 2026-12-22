@@ -5,7 +5,8 @@ import { useRouter } from 'next/navigation';
 import { cloudEnabled, supabase } from '@/lib/supabase';
 import { cloudStore, demoStore } from '@/lib/store';
 import { clone, randomToken } from '@/lib/format';
-import { SAMPLE_CARLOS } from '@/lib/sample';
+import { sampleCarlos } from '@/lib/sample';
+import { normalizeClient } from '@/lib/gestao';
 import { CenterMessage, btnPrimary, btnGhost } from './ui';
 
 const WorkspaceContext = createContext(null);
@@ -27,6 +28,7 @@ export function WorkspaceProvider({ mode, children }) {
   const timers = useRef({});
 
   const apply = next => { stateRef.current = next; setState(next); };
+  const applyLoaded = s => apply({ ...s, clients: s.clients.map(normalizeClient) });
 
   useEffect(() => {
     let cancelled = false;
@@ -34,7 +36,7 @@ export function WorkspaceProvider({ mode, children }) {
       if (mode === 'demo') {
         storeRef.current = demoStore();
         const s = await storeRef.current.load();
-        if (!cancelled) { apply(s); setStatus('ready'); }
+        if (!cancelled) { applyLoaded(s); setStatus('ready'); }
         return;
       }
       if (!cloudEnabled) { setStatus('unconfigured'); return; }
@@ -44,7 +46,7 @@ export function WorkspaceProvider({ mode, children }) {
       setUser(session.user);
       try {
         const s = await storeRef.current.load();
-        if (!cancelled) { apply(s); setStatus('ready'); }
+        if (!cancelled) { applyLoaded(s); setStatus('ready'); }
       } catch (e) {
         if (!cancelled) { setErrorMsg(e.message || String(e)); setStatus('error'); }
       }
@@ -94,13 +96,13 @@ export function WorkspaceProvider({ mode, children }) {
   const retrySave = () => Object.keys(pending.current).forEach(id => flush(id));
 
   const addClient = async client => {
-    const created = await storeRef.current.create(client);
+    const created = normalizeClient(await storeRef.current.create(client));
     apply({ ...stateRef.current, clients: [...stateRef.current.clients, created] });
     return created;
   };
 
   const loadSample = async () => {
-    const { id, ...sample } = clone(SAMPLE_CARLOS);
+    const { id, ...sample } = sampleCarlos();
     return addClient(sample);
   };
 

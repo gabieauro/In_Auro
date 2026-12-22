@@ -1,12 +1,14 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useWorkspace } from './workspace';
 import { Logo } from './ui';
 
 export default function AppHeader({ children }) {
   const { state, setGestora, signOut, mode, base } = useWorkspace();
   const [editingName, setEditingName] = useState(false);
+  const pathname = usePathname();
   return (
     <>
       {mode === 'demo' && (
@@ -20,6 +22,12 @@ export default function AppHeader({ children }) {
       <header className="bg-white border-b border-slate-200">
         <div className="gutter max-w-6xl mx-auto py-3 flex flex-wrap items-center gap-3">
           <Link href={base} aria-label="Meus Clientes"><Logo /></Link>
+          <nav className="flex items-center gap-1 text-sm order-last w-full sm:order-none sm:w-auto sm:ml-4" aria-label="Seções">
+            {[[base, 'Clientes'], [`${base}/calendario`, 'Calendário'], [`${base}/aprovacoes`, 'Aprovações']].map(([href, l]) => (
+              <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}
+                className={`rounded-md px-2.5 py-1.5 font-medium ${pathname === href ? 'bg-slate-100 text-slate-900' : 'text-slate-500 hover:text-slate-900'}`}>{l}</Link>
+            ))}
+          </nav>
           <div className="ml-auto flex items-center gap-3">
             <div className="hidden sm:flex items-center gap-2 text-sm text-slate-500">
               <span>Gestora:</span>

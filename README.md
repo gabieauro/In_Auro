@@ -8,7 +8,11 @@ Site com landing page de venda e o painel de performance de social media para ge
 | `/demo` | Demonstração com 3 clientes de exemplo, sem login (dados ficam no navegador) |
 | `/entrar` | Login, cadastro e recuperação de senha |
 | `/app` | Painel da gestora logada (dados na nuvem) |
+| `/app/calendario` | Calendário Editorial com os conteúdos de todos os clientes |
+| `/app/aprovacoes` | Central de Aprovação: o que está com o cliente, com mensagens de envio e cobrança |
 | `/r/<código>` | Relatório do cliente em modo leitura, aberto por link |
+
+Na ficha de cada cliente há dois grupos de abas: **Gestão** (Dados e contrato, Produção, Demandas, Histórico), que só a gestora vê, e **Relatório** (Marco Zero, Acompanhamento Mensal, Conteúdos, Leads, Dashboard Executivo), que é o que o cliente vê. Conteúdos marcados como Publicado na Produção entram sozinhos na aba Conteúdos do relatório.
 
 Feito com Next.js 14, Tailwind CSS e Supabase (login e banco de dados).
 
@@ -47,11 +51,15 @@ Para rodar localmente com o banco, copie `.env.example` para `.env.local` e pree
 - **E-mails de confirmação:** o Supabase gratuito envia poucos e-mails por hora. Para lançar, configure um SMTP próprio em **Authentication → Emails → SMTP Settings** (ex.: Resend, Brevo).
 - **Cobrança:** o site ainda não cobra assinatura. Os botões dos planos levam ao cadastro. Para cobrar, o próximo passo é integrar Stripe, Mercado Pago, Asaas ou Hotmart e limitar o número de clientes por plano.
 
+## Atualizando um projeto que já estava no ar
+
+Se o Supabase já estava configurado antes das abas de Gestão, rode `supabase/schema.sql` de novo (SQL Editor → New query → Run). O arquivo pode ser executado mais de uma vez sem apagar nada. Isso atualiza a função do link público para que ela devolva **só** os dados do relatório, sem valores de contrato, demandas ou histórico.
+
 ## Como os dados são guardados
 
-- Cada cliente é uma linha na tabela `clients`, com Marco Zero, meses, posts e análises num campo `data` (JSON).
+- Cada cliente é uma linha na tabela `clients`, com Marco Zero, meses, posts, análises e os dados de gestão (status, dados comerciais, produção, demandas e histórico) num campo `data` (JSON).
 - Regras de segurança (RLS) garantem que cada gestora só lê e altera os próprios clientes.
-- O link do relatório usa um código aleatório de 28 caracteres. A função `get_shared_report` devolve só aquele cliente, em leitura. Desativar o link no painel apaga o código, e o link antigo para de funcionar.
+- O link do relatório usa um código aleatório de 28 caracteres. A função `get_shared_report` devolve só aquele cliente, em leitura, e só os campos do relatório. Desativar o link no painel apaga o código, e o link antigo para de funcionar.
 
 ## Estrutura
 
