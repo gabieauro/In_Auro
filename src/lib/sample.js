@@ -1,4 +1,5 @@
 import { clone, emptyAnalysis } from './format';
+import { sampleGestao } from './gestao';
 
 const carlos = {
   id: 'carlos', sample: true, tone: 0, photo: null,
@@ -60,4 +61,6 @@ const aurora = {
 };
 
 export const SAMPLE_CARLOS = carlos;
-export const sampleState = () => clone({ gestora: 'Juliana Reis', clients: [carlos, mariana, aurora] });
+const withGestao = c => ({ ...clone(c), ...sampleGestao(c.id) });
+export const sampleCarlos = () => withGestao(carlos);
+export const sampleState = () => ({ gestora: 'Juliana Reis', clients: [carlos, mariana, aurora].map(withGestao) });

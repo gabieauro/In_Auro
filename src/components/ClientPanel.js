@@ -6,10 +6,15 @@ import { currentFollowers, fmtK, growth, sortedMonths, ymLong } from '@/lib/form
 import { useWorkspace, SaveIndicator } from './workspace';
 import { Avatar, CenterMessage, ConfirmButton, Delta, Logo, btnGhost, btnPrimary } from './ui';
 import { ContentTab, ExecTab, LeadsTab, MarcoZeroTab, MonthlyTab } from './tabs';
+import { DadosTab, DemandasTab, HistoricoTab, ProducaoTab } from './gestao-tabs';
+import { HealthDot, StatusBadge } from './gestao-ui';
 
 const TABS = [
   ['marco', 'Marco Zero'], ['mensal', 'Acompanhamento Mensal'], ['conteudos', 'Conteúdos'], ['leads', 'Leads e Conversão'], ['executivo', 'Dashboard Executivo'],
 ];
+// Abas internas da gestora: nunca aparecem no modo cliente nem no link do relatório.
+const GESTAO_TABS = [['dados', 'Dados e contrato'], ['producao', 'Produção'], ['demandas', 'Demandas'], ['historico', 'Histórico']];
+const ALL_TABS = [...GESTAO_TABS, ...TABS];
 
 /** Visual do painel: usado pela gestora (editável) e pelo link público do cliente (leitura). */
 export function ClientPanelView({ client, gestora, update, editable, clientMode, tab, setTab, monthId, setMonthId }) {
@@ -25,6 +30,7 @@ export function ClientPanelView({ client, gestora, update, editable, clientMode,
           {clientMode && <p className="text-xs font-semibold text-emerald-700 eyebrow mb-1">Relatório de Performance · {reportMonth ? ymLong(reportMonth.ym) : 'Marco Zero'}</p>}
           <h1 className={`${clientMode ? 'text-3xl' : 'text-2xl'} font-semibold text-slate-900 tracking-tight`}>{client.name}</h1>
           <p className="text-sm text-slate-500">{client.niche} · @{client.handle}</p>
+          {!clientMode && client.status && <div className="mt-1.5 flex items-center gap-2"><StatusBadge status={client.status} /><HealthDot health={client.health} withLabel /></div>}
         </div>
         <div className="text-right">
           <div className="text-xs text-slate-500">Seguidores desde o início</div>
@@ -34,13 +40,19 @@ export function ClientPanelView({ client, gestora, update, editable, clientMode,
       </div>
 
       <nav className="scroll-x -mx-1 mb-6" aria-label="Seções do painel">
-        <div className="flex gap-1 px-1 border-b border-slate-200 min-w-max">
+        <div className="flex items-end gap-1 px-1 border-b border-slate-200 min-w-max">
+          {!clientMode && (
+            <>
+              <span className="self-center pr-1 text-[10px] font-semibold text-slate-400 eyebrow">Gestão</span>
+              {GESTAO_TABS.map(([k, label]) => <TabButton key={k} active={tab === k} onClick={() => setTab(k)}>{label}</TabButton>)}
+              <span className="self-center mx-2 h-5 w-px bg-slate-200" aria-hidden="true" />
+              <span className="self-center pr-1 text-[10px] font-semibold text-slate-400 eyebrow">Relatório</span>
+            </>
+          )}
           {TABS.map(([k, label], n) => (
-            <button key={k} type="button" onClick={() => setTab(k)} aria-current={tab === k ? 'page' : undefined}
-              className={`relative px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${tab === k ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>
+            <TabButton key={k} active={tab === k} onClick={() => setTab(k)}>
               <span className="tnum text-slate-400 mr-1.5 text-xs">{String(n + 1).padStart(2, '0')}</span>{label}
-              {tab === k && <span className="absolute left-2 right-2 -bottom-px h-0.5 bg-emerald-600 rounded-full" />}
-            </button>
+            </TabButton>
           ))}
         </div>
       </nav>
@@ -51,6 +63,10 @@ export function ClientPanelView({ client, gestora, update, editable, clientMode,
         {tab === 'conteudos' && <ContentTab {...props} />}
         {tab === 'leads' && <LeadsTab {...props} />}
         {tab === 'executivo' && <ExecTab {...props} monthId={reportMonth && reportMonth.id} setMonthId={setMonthId} />}
+        {!clientMode && editable && tab === 'dados' && <DadosTab {...props} />}
+        {!clientMode && editable && tab === 'producao' && <ProducaoTab {...props} />}
+        {!clientMode && editable && tab === 'demandas' && <DemandasTab {...props} />}
+        {!clientMode && editable && tab === 'historico' && <HistoricoTab {...props} />}
       </div>
 
       {clientMode && (
@@ -60,6 +76,16 @@ export function ClientPanelView({ client, gestora, update, editable, clientMode,
         </footer>
       )}
     </div>
+  );
+}
+
+function TabButton({ active, onClick, children }) {
+  return (
+    <button type="button" onClick={onClick} aria-current={active ? 'page' : undefined}
+      className={`relative px-3 py-2.5 text-sm font-medium whitespace-nowrap transition-colors ${active ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'}`}>
+      {children}
+      {active && <span className="absolute left-2 right-2 -bottom-px h-0.5 bg-emerald-600 rounded-full" />}
+    </button>
   );
 }
 
@@ -109,7 +135,7 @@ function SharePanel({ client, onClose }) {
 export default function ClientPage({ id, initialTab }) {
   const { state, base, updateClient, deleteClient } = useWorkspace();
   const router = useRouter();
-  const [tab, setTab] = useState(TABS.some(([k]) => k === initialTab) ? initialTab : 'executivo');
+  const [tab, setTab] = useState(ALL_TABS.some(([k]) => k === initialTab) ? initialTab : 'executivo');
   const [clientMode, setClientMode] = useState(false);
   const [monthId, setMonthId] = useState(null);
   const [shareOpen, setShareOpen] = useState(false);

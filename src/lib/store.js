@@ -1,11 +1,12 @@
 import { supabase } from './supabase';
 import { sampleState } from './sample';
 import { uid } from './format';
+import { reportOnly } from './gestao';
 
 // Two interchangeable stores with the same async API:
 // load, setGestora, create, save, remove, setShare.
 
-const DEMO_KEY = 'performance-social-demo-v1';
+const DEMO_KEY = 'performance-social-demo-v2';
 
 const toData = client => { const { id, shareToken, ...data } = client; return data; };
 const fromRow = row => ({ ...row.data, id: row.id, shareToken: row.share_token || null });
@@ -35,7 +36,7 @@ export function demoStore() {
 export function demoShared(token) {
   const s = readDemo();
   const client = s.clients.find(c => c.shareToken === token);
-  return client ? { client, gestora: s.gestora } : null;
+  return client ? { client: reportOnly(client), gestora: s.gestora } : null;
 }
 
 export function cloudStore(user) {

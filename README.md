@@ -12,9 +12,14 @@ Site da agência In Auro com o painel que junta as quatro ferramentas num lugar 
 | `/app/prospeccao` | Análise de perfis e mensagens de abordagem |
 | `/app/aprovacao` | Quadro de aprovação (6 colunas) e calendário |
 | `/app/conteudo` | Gerador de roteiros por funil, que cria cards no quadro |
+| `/app/calendario` | Calendário Editorial com a produção de todos os clientes (Kit da Gestora) |
 | `/r/<código>` | Link do cliente: aprovar conteúdos + relatório, sem login |
 
 Na demonstração as mesmas telas existem em `/demo/...`. O gerador só funciona logado.
+
+Na ficha de cada cliente há dois grupos de abas: **Gestão** (Dados e contrato, Produção, Demandas, Histórico), que só a gestora vê, e **Relatório** (Marco Zero, Acompanhamento Mensal, Conteúdos, Leads, Dashboard Executivo), que é o que o cliente vê. Conteúdos marcados como Publicado na Produção entram sozinhos na aba Conteúdos do relatório.
+
+Os 22 materiais do processo de atendimento (proposta, contrato, onboarding, briefing, relatório, fidelização, encerramento) estão na pasta [`kit/`](kit/README.md).
 
 Feito com Next.js 15, Tailwind CSS e Supabase (login e banco de dados).
 
@@ -58,16 +63,19 @@ Para rodar localmente com o banco, copie `.env.example` para `.env.local` e pree
 - **E-mails de confirmação:** o Supabase gratuito envia poucos e-mails por hora. Para lançar, configure um SMTP próprio em **Authentication → Emails → SMTP Settings** (ex.: Resend, Brevo).
 - **Cobrança:** o site ainda não cobra assinatura. Os botões dos planos levam ao cadastro. Para cobrar, o próximo passo é integrar Stripe, Mercado Pago, Asaas ou Hotmart e limitar o número de clientes por plano.
 
+## Atualizando um projeto que já estava no ar
+
+Se o Supabase já estava configurado antes das abas de Gestão, rode `supabase/schema.sql` de novo (SQL Editor → New query → Run). O arquivo pode ser executado mais de uma vez sem apagar nada. Isso atualiza a função do link público para que ela devolva **só** os dados do relatório, sem valores de contrato, demandas ou histórico.
+
 ## Como os dados são guardados
 
+- Cada cliente é uma linha na tabela `clients`, com Marco Zero, meses, posts, análises e os dados de gestão (status, dados comerciais, produção, demandas e histórico) num campo `data` (JSON).
 - Perfis da prospecção e cards do quadro ficam na tabela `items` (campo `kind`), com as mesmas regras de segurança. Se você já tinha rodado o `schema.sql` antes, rode de novo: ele só acrescenta o que falta.
 - O limite do gerador fica na tabela `gen_usage` e na função `use_generation`. Se o `schema.sql` novo não foi rodado, o gerador responde "em manutenção" em vez de gerar sem limite.
 - O link do cliente usa as funções `get_shared_cards` e `shared_card_action`: o cliente só vê os cards dele (fora de "Ideias") e só pode aprovar, pedir ajuste ou comentar.
 - Perfis do painel antigo de Análise de Perfis: copie o backup lá (“Copiar backup de todos”) e cole em Prospecção → Importar.
-
-- Cada cliente é uma linha na tabela `clients`, com Marco Zero, meses, posts e análises num campo `data` (JSON).
 - Regras de segurança (RLS) garantem que cada gestora só lê e altera os próprios clientes.
-- O link do relatório usa um código aleatório de 28 caracteres. A função `get_shared_report` devolve só aquele cliente, em leitura. Desativar o link no painel apaga o código, e o link antigo para de funcionar.
+- O link do relatório usa um código aleatório de 28 caracteres. A função `get_shared_report` devolve só aquele cliente, em leitura, e só os campos do relatório. Desativar o link no painel apaga o código, e o link antigo para de funcionar.
 
 ## Estrutura
 
