@@ -1,6 +1,10 @@
 // Textos e valores do site que você deve revisar antes de publicar.
 export const site = {
   name: 'In Auro',
+  // Endereço público do site, usado na imagem de compartilhamento, no sitemap e no robots.
+  // Na Vercel ele é lido sozinho; com domínio próprio, defina NEXT_PUBLIC_SITE_URL.
+  url: process.env.NEXT_PUBLIC_SITE_URL
+    || (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : 'http://localhost:3000'),
   description: 'In Auro: agência de social media e o painel que junta tudo: análise de perfis para prospectar, aprovação de conteúdo com o cliente, gerador de roteiros e relatório de performance.',
   // Número com DDI e DDD, só dígitos (ex.: '5511999998888'). Vazio esconde o botão de WhatsApp.
   whatsapp: '',

@@ -44,13 +44,13 @@ export default function Aprovacao() {
       <main className="gutter max-w-[1400px] mx-auto py-8">
         <div className="grid md:grid-cols-[minmax(0,1fr)_auto] gap-4 items-end mb-5">
           <div>
-            <p className="text-xs font-semibold text-[#E0457B] eyebrow">Aprovação de conteúdo</p>
+            <p className="text-xs font-semibold text-[#B82E62] eyebrow">Aprovação de conteúdo</p>
             <h1 className="font-display font-extrabold text-4xl tracking-tight mt-1">Todos os clientes</h1>
             <p className="text-sm text-slate-500 mt-1">{clients.length} clientes · {cards.length} conteúdos. O cliente aprova pelo mesmo link do relatório.</p>
           </div>
           <button type="button" onClick={() => { const t = Date.now(); setSeen(t); try { localStorage.setItem(SEEN, String(t)); } catch (e) {} }}
             className="bg-[#EED4DC] rounded-2xl px-4 py-3 flex items-center gap-3 text-left" title="Marcar respostas como vistas">
-            <b className={`font-display font-extrabold text-4xl leading-none ${novas ? 'text-[#E0457B]' : ''}`}>{novas}</b>
+            <b className={`font-display font-extrabold text-4xl leading-none ${novas ? 'text-[#B82E62]' : ''}`}>{novas}</b>
             <span className="font-semibold leading-tight text-sm max-w-[16em]">{novas === 1 ? 'resposta nova de cliente' : 'respostas novas de clientes'} · {esperando} esperando{atrasados ? `, ${atrasados} há mais de 48h` : ''}</span>
           </button>
         </div>

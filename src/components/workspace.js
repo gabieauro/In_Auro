@@ -2,7 +2,8 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { cloudEnabled, supabase } from '@/lib/supabase';
+import { RECOVERY_KEY, cloudEnabled, supabase } from '@/lib/supabase';
+import { traduzErro } from '@/lib/erros';
 import { cloudItems, cloudStore, demoItems, demoStore } from '@/lib/store';
 import { clone, randomToken } from '@/lib/format';
 import { sampleCarlos } from '@/lib/sample';
@@ -40,15 +41,17 @@ export function WorkspaceProvider({ mode, children }) {
         return;
       }
       if (!cloudEnabled) { setStatus('unconfigured'); return; }
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) { router.replace('/entrar'); return; }
-      storeRef.current = cloudStore(session.user);
-      setUser(session.user);
+      if (localStorage.getItem(RECOVERY_KEY)) { router.replace('/entrar?nova-senha=1'); return; }
       try {
+        const { data: { session }, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (!session) { router.replace('/entrar'); return; }
+        storeRef.current = cloudStore(session.user);
+        setUser(session.user);
         const s = await storeRef.current.load();
         if (!cancelled) { applyLoaded(s); setStatus('ready'); }
       } catch (e) {
-        if (!cancelled) { setErrorMsg(e.message || String(e)); setStatus('error'); }
+        if (!cancelled) { setErrorMsg(traduzErro(e)); setStatus('error'); }
       }
     })();
     return () => { cancelled = true; };
@@ -177,7 +180,7 @@ export function useItems(kind, seed) {
     storeRef.current = mode === 'demo' ? demoItems(kind, seed) : cloudItems(kind);
     storeRef.current.list()
       .then(l => { if (!cancelled) { listRef.current = l; setItems(l); } })
-      .catch(e => { if (!cancelled) { setError(e.message || String(e)); setItems([]); } });
+      .catch(e => { if (!cancelled) { setError(traduzErro(e)); setItems([]); } });
     return () => { cancelled = true; };
     // seed é estável (função de módulo)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -186,11 +189,11 @@ export function useItems(kind, seed) {
   const save = useCallback(async item => {
     const next = listRef.current.some(x => x.id === item.id) ? listRef.current.map(x => x.id === item.id ? item : x) : [...listRef.current, item];
     listRef.current = next; setItems(next);
-    try { await storeRef.current.save(item); setError(''); } catch (e) { setError('Não foi possível salvar: ' + (e.message || e)); }
+    try { await storeRef.current.save(item); setError(''); } catch (e) { setError('Não foi possível salvar: ' + traduzErro(e)); }
   }, []);
   const remove = useCallback(async id => {
     listRef.current = listRef.current.filter(x => x.id !== id); setItems(listRef.current);
-    try { await storeRef.current.remove(id); } catch (e) { setError('Não foi possível excluir: ' + (e.message || e)); }
+    try { await storeRef.current.remove(id); } catch (e) { setError('Não foi possível excluir: ' + traduzErro(e)); }
   }, []);
 
   return { items, save, remove, error };

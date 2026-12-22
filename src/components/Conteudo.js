@@ -1,4 +1,5 @@
 'use client';
+import { traduzErro } from '@/lib/erros';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
@@ -61,7 +62,7 @@ export default function Conteudo() {
     if (!ans.a1 || !ans.a2 || !ans.a3) return setErr('Responda pelo menos as 3 primeiras perguntas.');
     setBusy('resumo'); setErr('');
     try { const r = await gerar({ tipo: 'resumo', ans }, mode); setLeft(r.restantes ?? null); updateClient(cl.id, c => { c.pos = { ...ans, resumo: r.text, at: Date.now() }; }); setEditPos(false); setDraft({}); }
-    catch (e) { setErr(e.message); }
+    catch (e) { setErr(traduzErro(e)); }
     setBusy('');
   };
   const doGerar = async () => {
@@ -69,7 +70,7 @@ export default function Conteudo() {
     setBusy('gerar'); setErr(''); setOut('');
     const recent = cards.filter(c => c.client === cl.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 15).map(c => c.title);
     try { const r = await gerar({ tipo: 'conteudo', pos, funil: g.funil, formato: g.formato, tema: g.tema, line: g.line, recent }, mode); setOut(r.text); setLeft(r.restantes ?? null); if (r.truncated) setErr('O texto ficou longo e foi cortado no fim.'); }
-    catch (e) { setErr(e.message); }
+    catch (e) { setErr(traduzErro(e)); }
     setBusy('');
   };
   const enviar = () => {
@@ -84,7 +85,7 @@ export default function Conteudo() {
       <AppHeader />
       <main className="gutter max-w-[880px] mx-auto py-8 grid gap-5">
         <div>
-          <p className="text-xs font-semibold text-[#E0457B] eyebrow">Conteúdo</p>
+          <p className="text-xs font-semibold text-[#B82E62] eyebrow">Conteúdo</p>
           <h1 className="font-display font-extrabold text-4xl tracking-tight mt-1">Gerador de roteiros</h1>
           <p className="text-sm text-slate-500 mt-1">Reels, carrosséis e posts preguiçosos por funil, no posicionamento de cada cliente. O conteúdo vai direto para o quadro de aprovação.</p>
           <p className="text-sm text-slate-600 mt-2">As respostas e o tema são enviados à IA para gerar o texto. Não coloque dados de pacientes, de processos ou outras informações sensíveis.</p>

@@ -97,7 +97,7 @@ export default function Landing() {
           <ol className="grid md:grid-cols-4 gap-5 mt-12">
             {FLUXO.map(([t, d], i) => (
               <li key={t} className="border-t-2 border-[#171717] pt-4">
-                <span className="text-sm font-semibold text-[#E0457B]">Passo {i + 1}</span>
+                <span className="text-sm font-semibold text-[#B82E62]">Passo {i + 1}</span>
                 <h3 className="font-display font-extrabold text-xl mt-1">{t}</h3>
                 <p className="text-sm text-[#5C5650] mt-1.5 leading-relaxed">{d}</p>
               </li>

@@ -10,7 +10,7 @@ export function Logo({ className = '' }) {
   return (
     <span className={`inline-flex items-baseline gap-2 ${className}`}>
       <span className="font-extrabold tracking-tight text-[19px] text-[#171717]">IN AURO</span>
-      <span className="font-serif-it text-[15px] text-[#E0457B] leading-none">agência</span>
+      <span className="font-serif-it text-[15px] text-[#B82E62] leading-none">agência</span>
     </span>
   );
 }

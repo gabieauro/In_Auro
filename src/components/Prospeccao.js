@@ -6,6 +6,7 @@ import AppHeader from './AppHeader';
 import { useItems } from './workspace';
 import { CenterMessage, ConfirmButton, btnAccent, btnGhost, btnPrimary, card } from './ui';
 import { useMe } from './me';
+import { useDialog } from './useDialog';
 
 const ini = n => String(n || '?').replace(/\(exemplo\)/, '').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 
@@ -42,7 +43,7 @@ export default function Prospeccao() {
       </AppHeader>
       <main className="gutter max-w-6xl mx-auto py-8">
         <div className="mb-6">
-          <p className="text-xs font-semibold text-[#E0457B] eyebrow">Prospecção</p>
+          <p className="text-xs font-semibold text-[#B82E62] eyebrow">Prospecção</p>
           <h1 className="text-2xl font-semibold text-slate-900 tracking-tight mt-1">Análise de perfis</h1>
           <p className="text-sm text-slate-500 mt-1">Coloque os números dos últimos Reels de um perfil e receba o diagnóstico e a mensagem de abordagem pronta para WhatsApp, direct e e-mail.</p>
         </div>
@@ -254,10 +255,11 @@ function EditPerfil({ p, onDone }) {
 }
 
 function Modal({ title, children, onClose }) {
+  const ref = useDialog(onClose);
   return (
     <div className="fixed inset-0 z-40 bg-slate-900/50 grid place-items-center p-4" onClick={e => e.target === e.currentTarget && onClose()}>
-      <div role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-xl w-full max-w-lg p-5 grid gap-3">
-        <div className="flex justify-between items-start"><h2 className="font-semibold">{title}</h2><button type="button" className="text-slate-400 text-xl leading-none" onClick={onClose} aria-label="Fechar">×</button></div>
+      <div ref={ref} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} className="bg-white rounded-xl w-full max-w-lg p-5 grid gap-3 outline-none max-h-[90vh] overflow-y-auto">
+        <div className="flex justify-between items-start"><h2 className="font-semibold">{title}</h2><button type="button" className="text-slate-600 hover:text-slate-900 text-2xl leading-none w-11 h-11 -mr-3 -mt-3 grid place-items-center rounded-lg" onClick={onClose} aria-label="Fechar">×</button></div>
         {children}
       </div>
     </div>
