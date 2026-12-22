@@ -66,3 +66,12 @@ export const CLASSIFICACOES = {
   'Conversão': 'bg-rose-50 text-rose-700 ring-rose-200',
 };
 export const FORMATOS = ['Reels', 'Carrossel', 'Foto'];
+
+/** Só deixa passar links https (e http). Bloqueia "javascript:" e outros esquemas perigosos. */
+export function safeHref(url) {
+  if (!url || typeof url !== 'string') return null;
+  try {
+    const u = new URL(url.trim());
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+  } catch { return null; }
+}

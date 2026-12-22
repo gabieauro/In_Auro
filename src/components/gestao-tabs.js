@@ -36,10 +36,10 @@ export function DadosTab({ client, update }) {
       </select>
     </div>
   );
-  const number = (k, l, placeholder) => (
+  const number = (k, l, placeholder, clamp = v => v) => (
     <div>
       <label htmlFor={`cm-${k}`} className={label}>{l}</label>
-      <TextField id={`cm-${k}`} className="mt-1 tnum" value={cm[k] == null ? '' : String(cm[k])} placeholder={placeholder} onSave={v => setC(k, parseNum(v))} />
+      <TextField id={`cm-${k}`} className="mt-1 tnum" value={cm[k] == null ? '' : String(cm[k])} placeholder={placeholder} onSave={v => setC(k, clamp(parseNum(v)))} />
     </div>
   );
 
@@ -73,14 +73,14 @@ export function DadosTab({ client, update }) {
         <SectionTitle title="Dados comerciais" hint="O que foi contratado e como o cliente paga. Só você vê esta aba." />
         <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {select('plan', 'Plano', PLANOS, cm.plan, v => setC('plan', v))}
-          {number('value', 'Valor mensal (R$)', 'Ex.: 2.400')}
-          {number('dueDay', 'Dia de vencimento', '1 a 31')}
+          {number('value', 'Valor mensal (R$)', 'Ex.: 2.400', v => (v == null ? null : Math.max(0, v)))}
+          {number('dueDay', 'Dia de vencimento', '1 a 31', v => (v == null ? null : Math.min(31, Math.max(1, Math.round(v)))))}
           {select('payment', 'Forma de pagamento', PAGAMENTOS, cm.payment, v => setC('payment', v))}
           {field('scope', 'Escopo mensal', { wide: true, placeholder: 'Ex.: 12 posts + 4 reels + stories 5x/semana' })}
           {field('start', 'Início do contrato', { type: 'date' })}
           {field('end', 'Fim / renovação', { type: 'date' })}
           {select('loyalty', 'Fidelidade', FIDELIDADES, cm.loyalty, v => setC('loyalty', v))}
-          {number('noticeDays', 'Aviso prévio (dias)', '30')}
+          {number('noticeDays', 'Aviso prévio (dias)', '30', v => (v == null ? null : Math.max(0, Math.round(v))))}
         </div>
       </div>
 
@@ -102,7 +102,11 @@ export function ContentEditor({ item, onSave, onDelete, onClose }) {
   const [f, setF] = useState(item);
   const set = (k, v) => setF(s => ({ ...s, [k]: v }));
   const [err, setErr] = useState('');
-  const save = () => { if (!f.title.trim()) return setErr('Dê um título à pauta.'); onSave({ ...f, title: f.title.trim() }); };
+  const save = () => {
+    if (!f.title.trim()) return setErr('Dê um título à pauta.');
+    if (f.link && !/^https:\/\//.test(f.link.trim())) return setErr('O link precisa começar com https://');
+    onSave({ ...f, title: f.title.trim(), link: (f.link || '').trim() });
+  };
   const sel = (k, l, options) => (
     <div><label htmlFor={`ce-${k}`} className={label}>{l}</label>
       <select id={`ce-${k}`} className="text-input mt-1" value={f[k]} onChange={e => set(k, e.target.value)}>{options.map(o => <option key={o}>{o}</option>)}</select></div>
@@ -269,7 +273,7 @@ export function DemandasTab({ client, update }) {
     .filter(d => filter === 'todas' || (filter === 'abertas' ? isOpenDemand(d) : filter === 'fora' ? !d.inScope : !isOpenDemand(d)))
     .sort((a, b) => (order[a.priority] - order[b.priority]) || (a.due || '9').localeCompare(b.due || '9'));
   const extra = client.demands.filter(d => !d.inScope).reduce((s, d) => s + (d.extraValue || 0), 0);
-  const setD = (id, k, v) => update(c => { c.demands.find(d => d.id === id)[k] = v; });
+  const setD = (id, k, v) => update(c => { const d = c.demands.find(x => x.id === id); if (d) d[k] = v; });
 
   const add = e => {
     e.preventDefault();
@@ -291,7 +295,7 @@ export function DemandasTab({ client, update }) {
         <div className="md:col-span-2"><label htmlFor="nd-prazo" className={label}>Prazo</label><input id="nd-prazo" type="date" className="text-input mt-1" value={draft.due} onChange={e => setDraft({ ...draft, due: e.target.value })} /></div>
         <div className="md:col-span-2"><label htmlFor="nd-canal" className={label}>Chegou por</label><select id="nd-canal" className="text-input mt-1" value={draft.channel} onChange={e => setDraft({ ...draft, channel: e.target.value })}>{CANAIS.map(o => <option key={o}>{o}</option>)}</select></div>
         <label className="md:col-span-3 flex items-center gap-2 text-sm text-slate-700"><input type="checkbox" checked={draft.inScope} onChange={e => setDraft({ ...draft, inScope: e.target.checked })} /> Está no escopo do contrato</label>
-        {!draft.inScope && <div className="md:col-span-2"><label htmlFor="nd-valor" className={label}>Valor extra (R$)</label><input id="nd-valor" className="text-input mt-1 tnum" inputMode="decimal" value={draft.extraValue ?? ''} onChange={e => setDraft({ ...draft, extraValue: parseNum(e.target.value) })} /></div>}
+        {!draft.inScope && <div className="md:col-span-2"><label htmlFor="nd-valor" className={label}>Valor extra (R$)</label><input id="nd-valor" className="text-input mt-1 tnum" inputMode="decimal" value={draft.extraValue ?? ''} onChange={e => { const v = parseNum(e.target.value); setDraft({ ...draft, extraValue: v == null ? null : Math.max(0, v) }); }} /></div>}
         <div className="md:col-span-2 md:col-start-11"><button type="submit" className={btnPrimary + ' w-full'}>+ Registrar</button></div>
         {err && <p className="md:col-span-12 text-sm text-rose-600">{err}</p>}
       </form>

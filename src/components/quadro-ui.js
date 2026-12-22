@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useDialog } from './useDialog';
+import { safeHref } from '@/lib/format';
 import { COLS, SLIDE_BG, colName, fdate, ftime, isLate, lineColor, pdate, slidesOf, ymd } from '@/lib/quadro';
 
 export const pinkBtn = 'inline-flex items-center justify-center rounded-xl bg-[#C2346A] hover:bg-[#A82A5B] text-white font-semibold px-4 py-2.5 transition-colors disabled:opacity-60';
@@ -115,7 +116,7 @@ export function CardBody({ c, clientName, top, children, onComment, showHistory 
       </div>
       {top}
       {s.length > 0 && <div className="grid grid-flow-col auto-cols-[min(80%,320px)] gap-3 overflow-x-auto snap-x">{s.map((t, i) => <div key={i} className="snap-start rounded-2xl overflow-hidden"><Slide text={t} i={i} big /></div>)}</div>}
-      {c.link && <a href={c.link} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline break-all">Ver a arte / vídeo final ↗</a>}
+      {safeHref(c.link) && <a href={safeHref(c.link)} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold underline break-all">Ver a arte / vídeo final ↗</a>}
       {c.copy && <div><h3 className="font-display font-extrabold text-lg mb-2">Roteiro e legenda</h3><div className="bg-white rounded-2xl p-4 whitespace-pre-wrap leading-relaxed text-[15px]">{c.copy}</div></div>}
       <div className="grid gap-2.5">
         <h3 className="font-display font-extrabold text-lg">Comentários</h3>
