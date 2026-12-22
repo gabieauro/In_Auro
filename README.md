@@ -72,10 +72,11 @@ Se o Supabase já estava configurado antes das abas de Gestão, rode `supabase/s
 - Cada cliente é uma linha na tabela `clients`, com Marco Zero, meses, posts, análises e os dados de gestão (status, dados comerciais, produção, demandas e histórico) num campo `data` (JSON).
 - Perfis da prospecção e cards do quadro ficam na tabela `items` (campo `kind`), com as mesmas regras de segurança. Se você já tinha rodado o `schema.sql` antes, rode de novo: ele só acrescenta o que falta.
 - O limite do gerador fica na tabela `gen_usage` e na função `use_generation`. Se o `schema.sql` novo não foi rodado, o gerador responde "em manutenção" em vez de gerar sem limite.
-- O link do cliente usa as funções `get_shared_cards` e `shared_card_action`: o cliente só vê os cards dele (fora de "Ideias") e só pode aprovar, pedir ajuste ou comentar.
+- O link do cliente usa as funções `get_shared_cards` e `shared_card_action`: o cliente só vê os cards dele (fora de "Ideias"), sem o histórico interno da gestora. Ele só aprova ou pede ajuste no que está em "Para aprovação" e pode comentar nos demais.
+- Um card só pode ser ligado a um cliente da mesma gestora (gatilho `items_client_owner`).
 - Perfis do painel antigo de Análise de Perfis: copie o backup lá (“Copiar backup de todos”) e cole em Prospecção → Importar.
 - Regras de segurança (RLS) garantem que cada gestora só lê e altera os próprios clientes.
-- O link do relatório usa um código aleatório de 28 caracteres. A função `get_shared_report` devolve só aquele cliente, em leitura, e só os campos do relatório. Desativar o link no painel apaga o código, e o link antigo para de funcionar.
+- O link do relatório usa um código aleatório de 28 caracteres. A função `get_shared_report` devolve só aquele cliente, em leitura, e só os campos do relatório. O link vale 90 dias (coluna `share_expires_at`, contada pelo banco). "Gerar link novo" troca o código e conta mais 90 dias; desativar apaga o código. Em qualquer dos casos o link antigo para de funcionar.
 
 ## Estrutura
 
