@@ -78,7 +78,8 @@
 ## Próximos passos de produção
 
 - [ ] Montar o workspace no Notion a partir de `arquitetura-notion.md` e gerar o link de duplicação
-- [ ] Desenhar no Canva: Proposta (10 páginas), Relatório Mensal (8 páginas), Calendário para cliente
+- [x] Canva: [Proposta Comercial (10 páginas)](https://www.canva.com/d/nxCpK5k1UssjDH-) e [Relatório Mensal (8 páginas)](https://www.canva.com/d/x9IqgbQCAXfBItX)
+- [ ] Canva: Calendário editorial para o cliente
 - [ ] Diagramar os PDFs: Contrato, Formulário (versão impressa), Biblioteca, Fidelização, Encerramento
 - [ ] Revisão jurídica do contrato e do termo de encerramento
 - [ ] Gravar a aula de instalação
