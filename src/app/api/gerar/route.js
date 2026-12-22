@@ -48,7 +48,7 @@ export async function POST(req) {
     const tema = clip(body.tema, 1000).trim();
     if (!pos.resumo || !funil || !formato || !tema) return Response.json({ error: 'Faltam informações para gerar.' }, { status: 400 });
     const recent = Array.isArray(body.recent) ? body.recent.slice(0, 15).map(t => clip(t, 120)) : [];
-    prompt = promptConteudo({ pos, funil, formato, tema, line: clip(body.line, 60), recent });
+    prompt = promptConteudo({ pos, funil, formato, tema, line: clip(body.line, 60), recent, nicho: clip(body.nicho, 120) });
   } else {
     return Response.json({ error: 'Pedido inválido.' }, { status: 400 });
   }

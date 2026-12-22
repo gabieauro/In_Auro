@@ -9,6 +9,11 @@ export const site = {
   // Número com DDI e DDD, só dígitos (ex.: '5511999998888'). Vazio esconde o botão de WhatsApp.
   whatsapp: '',
   contactEmail: '',
+  // Dados da empresa que aparecem na Política de privacidade e nos Termos (LGPD, art. 9º).
+  // Razão social (ou o seu nome, se for MEI/autônoma), CNPJ e cidade/UF.
+  legalName: '',
+  cnpj: '',
+  city: '',
   // Preços de exemplo: ajuste antes de divulgar.
   plans: [
     {

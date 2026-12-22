@@ -151,10 +151,10 @@ export function sampleGestao(key, today = todayISO()) {
     pipeline: [
       newContent({ title: 'Direito em 30 segundos: aviso prévio', date: d(1), format: 'Reels', pillar: 'Autoridade', objective: 'Alcance', status: 'Agendado', approvedBy: 'Renata', approvedAt: d(-3) }),
       newContent({ title: '13º salário: até quando a empresa pode pagar', date: d(3), format: 'Carrossel', pillar: 'Autoridade', objective: 'Autoridade', status: 'Em aprovação', approvalDue: d(-1) }),
-      newContent({ title: 'Depoimento: cliente que recebeu as verbas', date: d(5), format: 'Foto', pillar: 'Prova social', objective: 'Conversão', status: 'Em aprovação', approvalDue: d(2) }),
+      newContent({ title: 'Dúvida de seguidor: o que entra nas verbas rescisórias', date: d(5), format: 'Foto', pillar: 'Relacionamento', objective: 'Engajamento', status: 'Em aprovação', approvalDue: d(2) }),
       newContent({ title: 'Bastidores: um dia no escritório', date: d(8), format: 'Reels', pillar: 'Bastidores', objective: 'Engajamento', status: 'Em produção' }),
       newContent({ title: 'Caixinha de perguntas: férias', date: d(9), format: 'Stories', pillar: 'Relacionamento', objective: 'Engajamento', status: 'Ideia' }),
-      newContent({ title: 'Consulta inicial: como agendar', date: d(12), format: 'Carrossel', pillar: 'Oferta', objective: 'Conversão', status: 'Ideia' }),
+      newContent({ title: 'Como funciona um processo trabalhista, passo a passo', date: d(12), format: 'Carrossel', pillar: 'Autoridade', objective: 'Autoridade', status: 'Ideia' }),
     ],
     demands: [
       newDemand({ title: 'Post sobre o recesso de fim de ano', type: 'Conteúdo extra', priority: 'Alta', status: 'Em execução', receivedAt: d(-2), due: d(2) }),

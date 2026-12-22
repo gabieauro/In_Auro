@@ -3,7 +3,7 @@ import { traduzErro } from '@/lib/erros';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
-import { FORMATOS_GER, FUNIS, POSQ, textoParaCard } from '@/lib/gerador';
+import { FORMATOS_GER, FUNIS, POSQ, profissoesDe, textoParaCard } from '@/lib/gerador';
 import { LINES, sampleCards, ymd } from '@/lib/quadro';
 import AppHeader from './AppHeader';
 import { useItems, useWorkspace } from './workspace';
@@ -69,7 +69,7 @@ export default function Conteudo() {
     if (!g.tema.trim()) return setErr('Escreva o tema do conteúdo.');
     setBusy('gerar'); setErr(''); setOut('');
     const recent = cards.filter(c => c.client === cl.id).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)).slice(0, 15).map(c => c.title);
-    try { const r = await gerar({ tipo: 'conteudo', pos, funil: g.funil, formato: g.formato, tema: g.tema, line: g.line, recent }, mode); setOut(r.text); setLeft(r.restantes ?? null); if (r.truncated) setErr('O texto ficou longo e foi cortado no fim.'); }
+    try { const r = await gerar({ tipo: 'conteudo', pos, funil: g.funil, formato: g.formato, tema: g.tema, line: g.line, recent, nicho: cl.niche || '' }, mode); setOut(r.text); setLeft(r.restantes ?? null); if (r.truncated) setErr('O texto ficou longo e foi cortado no fim.'); }
     catch (e) { setErr(traduzErro(e)); }
     setBusy('');
   };
@@ -129,6 +129,7 @@ export default function Conteudo() {
               <label className="grid gap-1.5 text-sm font-semibold">Linha editorial<select className="text-input" value={g.line} onChange={e => set('line', e.target.value)}><option value="">Sem linha</option>{LINES.map(l => <option key={l.n}>{l.n}</option>)}</select></label>
               <label className="grid gap-1.5 text-sm font-semibold">Data prevista<input type="date" className="text-input" value={g.date} onChange={e => set('date', e.target.value)} /></label>
             </div>
+            {profissoesDe(cl.niche, pos.a1, pos.a3, pos.resumo).map(p => <p key={p.key} className="text-xs text-slate-600 rounded-lg bg-white/70 border border-slate-200 px-3 py-2">⚖️ {p.nome}: o conteúdo segue as regras de publicidade ({p.norma}). Mesmo assim, revise antes de publicar.</p>)}
             <div><button type="button" className={pinkBtn + ' !py-3 text-[17px]'} disabled={!!busy} onClick={doGerar}>{busy === 'gerar' ? 'Criando… (20 s a 1 min)' : 'Criar conteúdo'}</button></div>
           </Step>
         </>}
