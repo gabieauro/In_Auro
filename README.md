@@ -1,16 +1,22 @@
-# Performance Social
+# In Auro
 
-Site com landing page de venda e o painel de performance de social media para gestoras.
+Site da agência In Auro com o painel que junta as quatro ferramentas num lugar só:
+**Prospecção** (análise de perfis), **Conteúdo** (gerador de roteiros), **Aprovação** (quadro e calendário com o cliente) e **Performance** (relatório mensal).
 
 | Endereço | O que é |
 | --- | --- |
-| `/` | Landing page pública |
-| `/demo` | Demonstração com 3 clientes de exemplo, sem login (dados ficam no navegador) |
+| `/` | Site da agência |
+| `/demo` | Demonstração sem login, com exemplos (dados ficam no navegador) |
 | `/entrar` | Login, cadastro e recuperação de senha |
-| `/app` | Painel da gestora logada (dados na nuvem) |
-| `/r/<código>` | Relatório do cliente em modo leitura, aberto por link |
+| `/app` | Performance: clientes, Marco Zero, meses, conteúdos, leads, dashboard |
+| `/app/prospeccao` | Análise de perfis e mensagens de abordagem |
+| `/app/aprovacao` | Quadro de aprovação (6 colunas) e calendário |
+| `/app/conteudo` | Gerador de roteiros por funil, que cria cards no quadro |
+| `/r/<código>` | Link do cliente: aprovar conteúdos + relatório, sem login |
 
-Feito com Next.js 14, Tailwind CSS e Supabase (login e banco de dados).
+Na demonstração as mesmas telas existem em `/demo/...`. O gerador só funciona logado.
+
+Feito com Next.js 15, Tailwind CSS e Supabase (login e banco de dados).
 
 ## Rodar no computador
 
@@ -34,20 +40,30 @@ Abra http://localhost:3000. Sem o Supabase configurado, a landing e a `/demo` fu
 
 1. Suba esta pasta para um repositório no GitHub.
 2. Em https://vercel.com, clique em **Add New → Project** e importe o repositório.
+   O nome do projeto (**Project Name**) só aceita letras minúsculas sem acento, números, `-`, `.` e `_`. Exemplo: `in-auro`.
 3. Em **Environment Variables**, adicione:
    - `NEXT_PUBLIC_SUPABASE_URL` = Project URL do passo 1.3
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` = chave anon do passo 1.3
+   - `ANTHROPIC_API_KEY` = chave da API do Claude (https://platform.claude.com), usada só pelo gerador de roteiros. Sem ela o resto do site funciona normalmente.
+   - `GERADOR_LIMITE_DIA` (opcional) = gerações por pessoa por dia. O padrão é 20.
 4. Clique em **Deploy**. Para usar seu domínio, vá em **Settings → Domains**.
 
 Para rodar localmente com o banco, copie `.env.example` para `.env.local` e preencha os mesmos valores.
 
 ## Antes de divulgar
 
-- **Preços, WhatsApp e e-mail:** edite `src/site.config.js`. Os preços que estão lá são exemplos.
+- **Preços, WhatsApp e e-mail:** edite `src/site.config.js`. Os preços que estão lá são exemplos. O `contactEmail` é obrigatório: ele aparece no rodapé e é o canal de privacidade nas páginas legais.
+- **Privacidade e termos:** as páginas `/privacidade` e `/termos` são um rascunho para lançar (`src/app/privacidade/page.js` e `src/app/termos/page.js`). Peça a um advogado para revisar, principalmente antes de atender clientes da saúde e do direito. Prazos citados lá (resposta em 15 dias, exclusão em 30 dias) são compromissos seus: ajuste se precisar.
+- **Gasto com a IA:** defina um teto mensal de gasto e um alerta no Console da Claude (https://platform.claude.com). O gerador já tem limite diário por pessoa (`GERADOR_LIMITE_DIA`).
 - **E-mails de confirmação:** o Supabase gratuito envia poucos e-mails por hora. Para lançar, configure um SMTP próprio em **Authentication → Emails → SMTP Settings** (ex.: Resend, Brevo).
 - **Cobrança:** o site ainda não cobra assinatura. Os botões dos planos levam ao cadastro. Para cobrar, o próximo passo é integrar Stripe, Mercado Pago, Asaas ou Hotmart e limitar o número de clientes por plano.
 
 ## Como os dados são guardados
+
+- Perfis da prospecção e cards do quadro ficam na tabela `items` (campo `kind`), com as mesmas regras de segurança. Se você já tinha rodado o `schema.sql` antes, rode de novo: ele só acrescenta o que falta.
+- O limite do gerador fica na tabela `gen_usage` e na função `use_generation`. Se o `schema.sql` novo não foi rodado, o gerador responde "em manutenção" em vez de gerar sem limite.
+- O link do cliente usa as funções `get_shared_cards` e `shared_card_action`: o cliente só vê os cards dele (fora de "Ideias") e só pode aprovar, pedir ajuste ou comentar.
+- Perfis do painel antigo de Análise de Perfis: copie o backup lá (“Copiar backup de todos”) e cole em Prospecção → Importar.
 
 - Cada cliente é uma linha na tabela `clients`, com Marco Zero, meses, posts e análises num campo `data` (JSON).
 - Regras de segurança (RLS) garantem que cada gestora só lê e altera os próprios clientes.
@@ -63,3 +79,7 @@ src/
   site.config.js       textos, preços e contato
 supabase/schema.sql    tabelas, segurança e função do link público
 ```
+
+## Time de agentes
+
+O projeto tem 18 agentes do Claude Code em `.claude/agents/` (pesquisadores, juiz, seniores de backend, frontend e banco, RH e a diretoria: CEO, COO, CFO, CMO, CTO, CIO, CCO, CHRO, CSO e Compliance). Veja quem faz o quê em [`docs/agentes.md`](docs/agentes.md).

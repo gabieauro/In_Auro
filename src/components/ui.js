@@ -8,11 +8,9 @@ const AVATAR_TONES = ['bg-slate-800 text-white', 'bg-emerald-600 text-white', 'b
 
 export function Logo({ className = '' }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
-      <span className="w-8 h-8 rounded-lg bg-slate-900 grid place-items-center shrink-0" aria-hidden="true">
-        <svg viewBox="0 0 20 20" width="18" height="18"><path d="M3 15 L8 9 L11 12 L17 5" fill="none" stroke="#34d399" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-      </span>
-      <span className="font-semibold text-slate-900 tracking-tight">Performance Social</span>
+    <span className={`inline-flex items-baseline gap-2 ${className}`}>
+      <span className="font-extrabold tracking-tight text-[19px] text-[#171717]">IN AURO</span>
+      <span className="font-serif-it text-[15px] text-[#E0457B] leading-none">agência</span>
     </span>
   );
 }

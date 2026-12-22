@@ -72,3 +72,115 @@ $$;
 
 revoke all on function public.get_shared_report(text) from public;
 grant execute on function public.get_shared_report(text) to anon, authenticated;
+
+-- ==========================================================================
+-- In Auro: prospecção e quadro de aprovação de conteúdos
+-- (pode rodar este arquivo inteiro de novo: tudo usa "if not exists"/"or replace")
+-- ==========================================================================
+
+-- Cada perfil prospectado ('prospect') e cada card do quadro ('card') é uma linha.
+create table if not exists public.items (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null default auth.uid() references auth.users on delete cascade,
+  kind text not null check (kind in ('prospect', 'card')),
+  client_id uuid references public.clients on delete cascade,
+  data jsonb not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create index if not exists items_owner_kind_idx on public.items (owner_id, kind);
+create index if not exists items_client_idx on public.items (client_id);
+
+alter table public.items enable row level security;
+
+drop policy if exists "gestora vê só os próprios itens" on public.items;
+create policy "gestora vê só os próprios itens" on public.items
+  for all using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+
+drop trigger if exists items_touch on public.items;
+create trigger items_touch before update on public.items
+  for each row execute function public.touch_updated_at();
+
+-- O link do cliente (/r/<código>) também mostra os conteúdos para aprovar.
+-- Ele só enxerga os cards daquele cliente, fora da coluna "Ideias".
+create or replace function public.get_shared_cards(p_token text)
+returns jsonb language sql stable security definer set search_path = public as $$
+  select coalesce(jsonb_agg(i.data || jsonb_build_object('id', i.id) order by i.data ->> 'date'), '[]'::jsonb)
+  from public.items i
+  join public.clients c on c.id = i.client_id
+  where length(p_token) >= 20 and c.share_token = p_token
+    and i.kind = 'card' and coalesce(i.data ->> 'col', '') <> 'ideias'
+$$;
+
+-- O cliente só pode aprovar, pedir ajuste ou comentar. Nada além disso é alterado.
+create or replace function public.shared_card_action(p_token text, p_id uuid, p_action text, p_text text)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_data jsonb;
+  v_now bigint := (extract(epoch from now()) * 1000)::bigint;
+  v_text text := left(coalesce(p_text, ''), 2000);
+begin
+  select i.data into v_data
+  from public.items i join public.clients c on c.id = i.client_id
+  where length(p_token) >= 20 and c.share_token = p_token and i.id = p_id and i.kind = 'card'
+  for update of i;
+  if v_data is null then return null; end if;
+
+  if p_action = 'aprovar' then
+    v_data := jsonb_set(v_data, '{col}', '"aprovado"');
+    v_data := jsonb_set(v_data, '{history}', coalesce(v_data -> 'history', '[]') || jsonb_build_object('a', 'Aprovou', 'role', 'Cliente', 'at', v_now));
+  elsif p_action = 'ajuste' and v_text <> '' then
+    v_data := jsonb_set(v_data, '{col}', '"ajustes"');
+    v_data := jsonb_set(v_data, '{comments}', coalesce(v_data -> 'comments', '[]') || jsonb_build_object('about', 'Pedido de ajuste', 'text', v_text, 'role', 'Cliente', 'at', v_now));
+    v_data := jsonb_set(v_data, '{history}', coalesce(v_data -> 'history', '[]') || jsonb_build_object('a', 'Pediu ajuste', 'note', v_text, 'role', 'Cliente', 'at', v_now));
+  elsif p_action = 'comentar' and v_text <> '' then
+    v_data := jsonb_set(v_data, '{comments}', coalesce(v_data -> 'comments', '[]') || jsonb_build_object('about', 'Geral', 'text', v_text, 'role', 'Cliente', 'at', v_now));
+    v_data := jsonb_set(v_data, '{history}', coalesce(v_data -> 'history', '[]') || jsonb_build_object('a', 'Comentou', 'note', left(v_text, 80), 'role', 'Cliente', 'at', v_now));
+  else
+    return null;
+  end if;
+
+  update public.items set data = v_data where id = p_id;
+  return v_data || jsonb_build_object('id', p_id);
+end $$;
+
+revoke all on function public.get_shared_cards(text) from public;
+revoke all on function public.shared_card_action(text, uuid, text, text) from public;
+grant execute on function public.get_shared_cards(text) to anon, authenticated;
+grant execute on function public.shared_card_action(text, uuid, text, text) to anon, authenticated;
+
+-- Cota diária do gerador -------------------------------------------------
+-- Cada geração usa a Claude API e custa dinheiro. A rota /api/gerar chama
+-- use_generation antes de gerar; acima do limite do dia, o pedido é recusado.
+-- Ninguém lê ou grava a tabela direto: só a função abaixo, sempre para o próprio usuário.
+create table if not exists public.gen_usage (
+  owner_id uuid not null references auth.users on delete cascade,
+  day date not null,
+  count int not null default 0,
+  primary key (owner_id, day)
+);
+
+alter table public.gen_usage enable row level security;
+
+-- Conta uma geração para o usuário logado. Devolve quantas ainda restam hoje,
+-- ou -1 se o limite já foi atingido (nesse caso não conta nada).
+create or replace function public.use_generation(p_limit int)
+returns int language plpgsql security definer set search_path = public as $$
+declare
+  uid uuid := auth.uid();
+  today date := (now() at time zone 'America/Sao_Paulo')::date;
+  n int;
+begin
+  if uid is null then raise exception 'not authenticated'; end if;
+  if coalesce(p_limit, 0) <= 0 then return -1; end if;
+  insert into public.gen_usage as g (owner_id, day, count) values (uid, today, 1)
+  on conflict (owner_id, day) do update set count = g.count + 1
+    where g.count < p_limit
+  returning g.count into n;
+  if n is null then return -1; end if;
+  return p_limit - n;
+end $$;
+
+revoke all on function public.use_generation(int) from public, anon;
+grant execute on function public.use_generation(int) to authenticated;

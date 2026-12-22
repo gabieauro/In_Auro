@@ -8,6 +8,8 @@ export const nextYm = ym => { let [y, m] = ym.split('-').map(Number); m++; if (m
 export const todayISO = () => new Date().toISOString().slice(0, 10);
 
 export const uid = () => Math.random().toString(36).slice(2, 10);
+// Id que também serve de chave no banco (uuid)
+export const newId = () => (typeof crypto !== "undefined" && crypto.randomUUID) ? crypto.randomUUID() : uid() + uid() + uid();
 export function randomToken() {
   const bytes = new Uint8Array(18);
   crypto.getRandomValues(bytes);
